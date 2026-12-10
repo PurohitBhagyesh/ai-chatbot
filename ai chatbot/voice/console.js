@@ -1,0 +1,345 @@
+const controllers = new WeakMap();
+const softVoiceName = /\b(?:female|samantha|ava|allison|aria|jenny|jessa|susan|siri|zira|veena|lekha|madhurima|aditi|hazel|sonia|karen|moira|tessa|fiona|tina|victoria)\b|^google us english$/i;
+const previews = {
+    "en-IN": "Hi! I'm ready whenever you are.",
+    "en-US": "Hi! I'm ready whenever you are.",
+    "hi-IN": "नमस्ते! आप जब चाहें, हम बात कर सकते हैं।",
+};
+
+export function selectPlaybackVoice(voices, language, preferredVoice) {
+    const explicit = voices.find(voice => voice.voiceURI === preferredVoice);
+    if (explicit) return explicit;
+
+    const matching = voices.filter(voice => voice.lang.split("-")[0] === language.split("-")[0]);
+    const byPreference = (a, b) => Number(b.lang === language) - Number(a.lang === language)
+        || Number(b.localService) - Number(a.localService);
+    return matching.filter(voice => softVoiceName.test(voice.name)).sort(byPreference)[0]
+        || matching.sort(byPreference)[0];
+}
+
+
+const captureProcessor = `
+class LocalChatCapture extends AudioWorkletProcessor {
+    constructor() {
+        super();
+        this.buffer = new Float32Array(Math.round(sampleRate / 20));
+        this.used = 0;
+    }
+    process(inputs) {
+        const input = inputs[0]?.[0];
+        if (!input) return true;
+        for (const sample of input) {
+            this.buffer[this.used++] = sample;
+            if (this.used === this.buffer.length) {
+                this.port.postMessage(this.buffer, [this.buffer.buffer]);
+                this.buffer = new Float32Array(Math.round(sampleRate / 20));
+                this.used = 0;
+            }
+        }
+        return true;
+    }
+}
+registerProcessor("local-chat-capture", LocalChatCapture);
+`;
+
+async function encodeWav(chunks, sampleRate) {
+    const frameCount = chunks.reduce((total, chunk) => total + chunk.length, 0);
+    const targetRate = 16000;
+    const render = new OfflineAudioContext(1, Math.ceil(frameCount * targetRate / sampleRate), targetRate);
+    const joined = render.createBuffer(1, frameCount, sampleRate);
+    const samples = joined.getChannelData(0);
+    let offset = 0;
+    for (const chunk of chunks) {
+        samples.set(chunk, offset);
+        offset += chunk.length;
+    }
+    const source = render.createBufferSource();
+    source.buffer = joined;
+    source.connect(render.destination);
+    source.start();
+    const pcm = (await render.startRendering()).getChannelData(0);
+    const wav = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    function tag(offset, value) {
+        for (let i = 0; i < value.length; i++) wav.setUint8(offset + i, value.charCodeAt(i));
+    }
+    tag(0, "RIFF");
+    wav.setUint32(4, wav.byteLength - 8, true);
+    tag(8, "WAVE");
+    tag(12, "fmt ");
+    wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true);
+    wav.setUint16(22, 1, true);
+    wav.setUint32(24, targetRate, true);
+    wav.setUint32(28, targetRate * 2, true);
+    wav.setUint16(32, 2, true);
+    wav.setUint16(34, 16, true);
+    tag(36, "data");
+    wav.setUint32(40, pcm.length * 2, true);
+    for (let i = 0; i < pcm.length; i++) {
+        const sample = Math.max(-1, Math.min(1, pcm[i]));
+        wav.setInt16(44 + i * 2, sample * (sample < 0 ? 32768 : 32767), true);
+    }
+    const data = new Uint8Array(wav.buffer);
+    let binary = "";
+    for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
+    return btoa(binary);
+}
+
+function createConsole(root) {
+    const start = root.querySelector(".voice-start");
+    const options = root.querySelector(".voice-options");
+    const speak = root.querySelector(".voice-speak");
+    const interrupt = root.querySelector(".voice-interrupt");
+    const status = root.querySelector(".voice-state");
+    const meter = root.querySelector(".voice-meter span");
+    const language = root.querySelector(".voice-language");
+    const voiceChoice = root.querySelector(".voice-choice");
+    const preview = root.querySelector(".voice-preview");
+    const synthesis = window.speechSynthesis;
+    const supported = Boolean(navigator.mediaDevices?.getUserMedia && window.AudioContext && window.AudioWorkletNode);
+    let data, notify;
+    let active = false;
+    let state = "idle";
+    let stream, audio, processor, utterance;
+    let generation = 0;
+    let pending = null;
+    let replyTimer;
+    let frames = [], heard = false, loudFrames = 0, quietFrames = 0, idleFrames = 0;
+
+    function show(next, message) {
+        state = next;
+        status.textContent = message;
+        start.textContent = active ? "End voice" : "Voice chat";
+        start.title = message;
+        start.setAttribute("aria-pressed", String(active));
+        start.disabled = !supported;
+        speak.disabled = !synthesis || (!utterance && (active || !data?.lastReply));
+        speak.textContent = utterance && !active ? "Stop reading" : "Read last reply";
+        interrupt.hidden = !(active && next === "speaking");
+        language.disabled = active;
+        preview.disabled = active || !synthesis;
+        voiceChoice.disabled = active || !synthesis;
+        if (next !== "listening") meter.style.transform = "scaleX(0)";
+    }
+
+    function setMicrophone(enabled) {
+        for (const track of stream?.getAudioTracks() ?? []) track.enabled = enabled;
+    }
+
+    function stopPlayback() {
+        if (!utterance) return;
+        utterance.onend = null;
+        utterance.onerror = null;
+        utterance = null;
+        synthesis.cancel();
+    }
+
+    function end(message = "Microphone off") {
+        active = false;
+        generation += 1;
+        pending = null;
+        clearTimeout(replyTimer);
+        stopPlayback();
+        if (processor) {
+            processor.port.onmessage = null;
+            processor.disconnect();
+            processor = null;
+        }
+        for (const track of stream?.getTracks() ?? []) track.stop();
+        stream = null;
+        if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+        audio = null;
+        frames = [];
+        show("idle", message);
+    }
+
+    function listen(message = "Listening · speak when ready") {
+        if (!active) return;
+        frames = [];
+        heard = false;
+        loudFrames = quietFrames = idleFrames = 0;
+        setMicrophone(true);
+        show("listening", message);
+    }
+
+    async function sendTurn() {
+        setMicrophone(false);
+        show("thinking", "Transcribing and preparing a reply…");
+        const id = crypto.randomUUID();
+        const turnGeneration = generation;
+        const clip = frames;
+        frames = [];
+        pending = id;
+        try {
+            const wav = await encodeWav(clip, audio.sampleRate);
+            if (turnGeneration !== generation || !active) return;
+            replyTimer = setTimeout(() => end("No reply yet. Start again to continue."), 105000);
+            notify("turn", { id, chat: data.chat, audio: wav, language: language.value });
+        } catch {
+            if (turnGeneration === generation) end("Could not process the microphone recording.");
+        }
+    }
+
+    function processFrame({ data: samples }) {
+        if (state !== "listening") return;
+        const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+        meter.style.transform = `scaleX(${Math.min(1, rms * 8)})`;
+        frames.push(samples);
+        if (!heard) {
+            if (frames.length > 10) frames.shift();
+            loudFrames = rms > 0.014 ? loudFrames + 1 : 0;
+            if (loudFrames >= 2) heard = true;
+            idleFrames += 1;
+            if (!heard && idleFrames >= 900) end("Microphone off after 45 seconds of silence");
+        } else {
+            quietFrames = rms < 0.014 ? quietFrames + 1 : 0;
+            if (quietFrames >= 17 || frames.length >= 310) void sendTurn();
+        }
+    }
+
+    async function begin() {
+        stopPlayback();
+        options.open = true;
+        const request = ++generation;
+        active = true;
+        show("starting", "Waiting for microphone permission…");
+        try {
+            audio = new AudioContext();
+            const currentAudio = audio;
+            await currentAudio.resume();
+            if (request !== generation) return;
+            const microphone = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+            });
+            if (request !== generation) {
+                for (const track of microphone.getTracks()) track.stop();
+                return;
+            }
+            stream = microphone;
+            const worklet = URL.createObjectURL(new Blob([captureProcessor], { type: "text/javascript" }));
+            try {
+                await currentAudio.audioWorklet.addModule(worklet);
+            } finally {
+                URL.revokeObjectURL(worklet);
+            }
+            if (request !== generation) return;
+            processor = new AudioWorkletNode(currentAudio, "local-chat-capture");
+            processor.port.onmessage = processFrame;
+            processor.connect(currentAudio.destination);
+            currentAudio.createMediaStreamSource(microphone).connect(processor);
+            listen();
+        } catch (error) {
+            if (request !== generation) return;
+            const blocked = error?.name === "NotAllowedError";
+            end(blocked ? "Microphone blocked. Allow access in your browser, then try again." : "Could not start the microphone. Try opening the app in a desktop browser.");
+        }
+    }
+
+    function updateVoiceChoices() {
+        const selected = voiceChoice.value ?? "";
+        const voices = synthesis?.getVoices() ?? [];
+        const languageCode = language.value.split("-")[0];
+        voiceChoice.replaceChildren(new Option("Soft voice (auto)", ""));
+        for (const voice of voices.filter(item => item.lang.split("-")[0] === languageCode)) {
+            voiceChoice.append(new Option(voice.name, voice.voiceURI));
+        }
+        voiceChoice.value = voices.some(voice => voice.voiceURI === selected && voice.lang.split("-")[0] === languageCode)
+            ? selected : "";
+    }
+
+    function play(text) {
+        if (!synthesis || !text) {
+            if (active) listen("Reply is in the chat · listening again");
+            return;
+        }
+        stopPlayback();
+        const reading = new SpeechSynthesisUtterance(text);
+        utterance = reading;
+        const voice = selectPlaybackVoice(synthesis.getVoices(), language.value, voiceChoice.value);
+        reading.lang = voice?.lang ?? language.value;
+        if (voice) reading.voice = voice;
+        reading.rate = .92;
+        reading.pitch = 1.08;
+        reading.onend = () => {
+            if (utterance !== reading) return;
+            utterance = null;
+            if (active) listen();
+            else show("idle", "Microphone off");
+        };
+        reading.onerror = () => {
+            if (utterance !== reading) return;
+            utterance = null;
+            end("Audio playback failed. Your reply is in the chat.");
+        };
+        show("speaking", active ? "Speaking · microphone paused" : "Reading last reply");
+        synthesis.speak(reading);
+    }
+
+    start.onclick = () => active ? end() : void begin();
+    preview.onclick = () => play(previews[language.value] ?? previews["en-IN"]);
+    language.onchange = updateVoiceChoices;
+    synthesis?.addEventListener?.("voiceschanged", updateVoiceChoices);
+    updateVoiceChoices();
+    options.onkeydown = event => {
+        if (event.key === "Escape") {
+            options.open = false;
+            options.querySelector("summary").focus();
+        }
+    };
+    speak.onclick = () => {
+        if (utterance) {
+            stopPlayback();
+            show("idle", "Microphone off");
+        } else {
+            play(data.lastReply);
+        }
+    };
+    interrupt.onclick = () => {
+        stopPlayback();
+        listen();
+    };
+    const onHidden = () => {
+        if (document.hidden && (active || utterance)) end();
+    };
+    const onPageHide = () => end();
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("pagehide", onPageHide);
+    show("idle", supported ? "Microphone off" : "Live microphone needs localhost or HTTPS in a supported browser");
+
+    return {
+        update(args) {
+            const previousChat = data?.chat;
+            data = args.data;
+            notify = args.setTriggerValue;
+            if (previousChat && previousChat !== data.chat) end();
+            if (data.receipt?.id === pending && pending) {
+                pending = null;
+                clearTimeout(replyTimer);
+                if (data.receipt.reply) play(data.receipt.reply);
+                else if (data.receipt.retry) listen(data.receipt.error);
+                else end(data.receipt.error || "No reply was generated.");
+            } else {
+                speak.disabled = !synthesis || (!utterance && (active || !data.lastReply));
+            }
+        },
+        dispose() {
+            end();
+            document.removeEventListener("visibilitychange", onHidden);
+            window.removeEventListener("pagehide", onPageHide);
+            synthesis?.removeEventListener?.("voiceschanged", updateVoiceChoices);
+        },
+    };
+}
+
+export default function renderVoice(args) {
+    let controller = controllers.get(args.parentElement);
+    if (!controller) {
+        controller = createConsole(args.parentElement);
+        controllers.set(args.parentElement, controller);
+    }
+    controller.update(args);
+    return () => {
+        controller.dispose();
+        controllers.delete(args.parentElement);
+    };
+}

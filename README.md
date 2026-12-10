@@ -10,6 +10,7 @@ Built with **Python**, **Streamlit**, **Ollama**, and **scikit-learn**.
 - Ask for current weather by city and get a timestamped forecast from Open-Meteo. Other live searches include source links in the reply.
 - Attach a PDF, CSV, Python, HTML, Markdown, or text file. You can also paste a web page URL or use voice input.
 - Find saved conversations by title or message text, rename them, and export them as Markdown.
+- Talk hands-free from the compact composer, preview a playback voice, or have a typed chat reply read aloud.
 
 ## Run locally
 
@@ -34,6 +35,25 @@ Open [localhost:8501](http://localhost:8501). Try **“What’s the weather in M
 
 Use `/search <query>` to explicitly search, or turn off **Automatic live lookup** in Settings to search only when requested. The `/clear` command clears the current conversation.
 
+## Use voice chat
+
+Open Local Chat on localhost in a desktop browser. Choose **Voice chat** beside the model picker and allow microphone access. Speak, then pause briefly to send your turn. The assistant reads its reply aloud and resumes listening.
+
+| Button | What it does |
+| --- | --- |
+| **+** | Attach files to a message |
+| **Model picker** | Switch between installed Ollama models |
+| **Microphone** | Record and send one voice message |
+| **Voice chat / End voice** | Start or end the hands-free conversation |
+| **⋯** | Open voice options, choose English (India), English (US), or Hindi, and select a playback voice |
+| **Preview voice** | Hear the selected voice before starting |
+| **Read last reply** | Read the latest assistant message aloud, including replies to typed questions |
+| **Interrupt reply** | Stop the spoken reply and listen for your next turn |
+
+**Soft voice (auto)** prefers a feminine-sounding voice from those your browser offers for the selected language. Playback is a little slower and higher pitched. To hear an alternative, select a voice from the menu and choose **Preview voice**.
+
+Voice mode pauses the microphone during playback and releases it when you end the session. Each recording goes to Google's speech recognition service for transcription, then Ollama generates the reply locally. The browser provides the playback voice. Voice mode requires microphone permission, browser audio support, and internet access for transcription.
+
 ## How lookup works
 
 ```text
@@ -47,6 +67,7 @@ Weather replies come directly from Open-Meteo data. For general searches, the ap
 | Component | Role |
 | --- | --- |
 | [app.py](ai%20chatbot/app.py) | Interface, model selection, prompt routing, streaming, and history |
+| [voice_mode.py](ai%20chatbot/voice_mode.py) | Voice transcription and browser audio controls |
 | [live_lookup.py](ai%20chatbot/live_lookup.py) | Weather, web sources, and source links |
 | [search_intent.py](ai%20chatbot/search_intent.py) | TF-IDF features, logistic regression, and evaluation |
 | [data/](ai%20chatbot/data/) | Labeled training and held-out prompts |

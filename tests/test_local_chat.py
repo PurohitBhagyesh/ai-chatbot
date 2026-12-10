@@ -1,10 +1,14 @@
 """Regression tests that run without an Ollama server or internet access."""
 
+from io import BytesIO
 from pathlib import Path
+import base64
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+import uuid
+import wave
 from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
@@ -14,6 +18,7 @@ sys.path.insert(0, str(APP))
 
 from live_lookup import weather_request
 from search_intent import load_examples, train_search_classifier
+from voice_mode import transcribe_voice_turn
 
 
 class LocalChatTests(unittest.TestCase):
@@ -58,6 +63,44 @@ class LocalChatTests(unittest.TestCase):
             app.chat_input[0].set_value("/clear").run()
             self.assertFalse(app.exception)
             self.assertEqual(len(app.chat_message), 0)
+
+
+    def test_voice_turn_transcribes_only_once_and_produces_a_spoken_reply(self):
+        sample = BytesIO()
+        with wave.open(sample, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(16000)
+            wav.writeframes(bytes(3200))
+        turn = {
+            "id": str(uuid.uuid4()),
+            "language": "en-IN",
+            "audio": base64.b64encode(sample.getvalue()).decode(),
+        }
+        with self.assertRaises(ValueError):
+            transcribe_voice_turn({**turn, "audio": "not valid WAV data"})
+
+        def component(*, data, **kwargs):
+            return SimpleNamespace(turn={**turn, "chat": data["chat"]})
+
+        models = SimpleNamespace(models=[SimpleNamespace(model="llama3.2:1b")])
+        chunk = SimpleNamespace(message=SimpleNamespace(content="**Hello**, there."))
+        with TemporaryDirectory() as directory, patch.dict(
+            "os.environ", {"LOCAL_CHAT_DATA_FILE": str(Path(directory) / "history.json")}
+        ), patch("ollama.Client.list", return_value=models), patch(
+            "ollama.chat", side_effect=lambda **_: iter([chunk])
+        ) as chat, patch("voice_mode.voice_console", return_value=component), patch(
+            "speech_recognition.Recognizer.recognize_google", return_value="Tell me a joke."
+        ) as recognize:
+            app = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state.voice_receipt["reply"], "Hello, there.")
+            self.assertIn("warm, conversational tone", chat.call_args.kwargs["messages"][0]["content"])
+            self.assertEqual(recognize.call_args.kwargs["language"], "en-IN")
+            app.run()
+            self.assertFalse(app.exception)
+            recognize.assert_called_once()
+            chat.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,35 @@
+<section class="voice-console" aria-label="Voice chat">
+  <button type="button" class="voice-start">Voice chat</button>
+  <details class="voice-options">
+    <summary aria-label="Voice options" title="Voice options">
+      <span aria-hidden="true">⋯</span>
+    </summary>
+    <div class="voice-panel">
+      <div class="voice-header">
+        <span class="voice-title">Voice chat</span>
+        <label>
+          <span class="sr-only">Voice language</span>
+          <select class="voice-language">
+            <option value="en-IN">English (India)</option>
+            <option value="en-US">English (US)</option>
+            <option value="hi-IN">Hindi</option>
+          </select>
+        </label>
+      </div>
+      <label class="voice-picker">
+        <span>Playback voice</span>
+        <select class="voice-choice">
+          <option value="">Soft voice (auto)</option>
+        </select>
+      </label>
+      <div class="voice-state" role="status" aria-live="polite">Microphone off</div>
+      <div class="voice-meter" aria-hidden="true"><span></span></div>
+      <div class="voice-panel-actions">
+        <button type="button" class="voice-preview">Preview voice</button>
+        <button type="button" class="voice-speak" disabled>Read last reply</button>
+      </div>
+      <button type="button" class="voice-interrupt" hidden>Interrupt reply</button>
+      <p>Google transcribes each recording. Your browser reads replies aloud.</p>
+    </div>
+  </details>
+</section>

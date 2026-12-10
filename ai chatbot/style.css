@@ -1,14 +1,17 @@
 /* Design process informed by Unslop by Damir Sokolovsky, CC BY 4.0.
    https://github.com/heydamir/unslop */
 .stApp {
-    --canvas: #121212;
-    --rail: #181818;
-    --panel: #1d1d1d;
-    --selected: #292929;
-    --line: #343434;
+    --canvas: #111;
+    --rail: #171717;
+    --panel: #1c1c1c;
+    --control: #222;
+    --selected: #2b2b2b;
+    --line: #363636;
+    --control-line: #484848;
     --ink: #f5f5f5;
-    --secondary: #c3c3c3;
-    --muted: #a3a3a3;
+    --secondary: #c5c5c5;
+    --muted: #a4a4a4;
+    --radius: 8px;
     background: var(--canvas);
     color: var(--ink);
 }
@@ -22,8 +25,8 @@
 }
 
 [data-testid="stMainBlockContainer"] {
-    max-width: 880px;
-    padding: 56px clamp(16px, 5vw, 48px) 24px;
+    max-width: 792px;
+    padding: 48px clamp(16px, 4vw, 40px) 24px;
 }
 
 [data-testid="stSidebar"] {
@@ -38,43 +41,72 @@
 [data-testid="stSidebar"] h2 {
     font-size: 20px;
     font-weight: 600;
+    letter-spacing: -.02em;
+}
+
+.sidebar-section {
+    margin-top: 8px;
+    color: var(--secondary);
+    font-size: 12px;
+    font-weight: 600;
 }
 
 [data-testid="stSidebar"] [data-baseweb="input"] {
+    min-height: 36px;
     background: var(--canvas);
     border-color: var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius);
 }
 
-.stApp [data-testid="stBaseButton-secondary"],
-.stApp [data-testid="stDownloadButton"] button,
-.stApp [data-testid="stPopover"] button {
-    border-radius: 8px;
-    border-color: var(--line);
+[data-testid="stSidebar"] input::placeholder {
+    color: var(--muted);
+}
+
+.stApp :is([data-testid^="stBaseButton-"], [data-testid="stDownloadButton"] button, [data-testid="stPopoverButton"]) {
+    border-radius: var(--radius);
     transition: background-color 120ms ease, border-color 120ms ease;
 }
 
+.stApp :is([data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button, [data-testid="stPopoverButton"]) {
+    border-color: var(--line);
+    background: var(--control);
+    color: var(--ink);
+}
+
+.stApp :is([data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button, [data-testid="stPopoverButton"]):hover {
+    border-color: #777;
+    background: var(--selected);
+    color: var(--ink);
+}
+
 [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
-    min-height: 36px;
+    min-height: 34px;
     padding-block: 4px;
     justify-content: flex-start;
     text-align: left;
 }
 
-[data-testid="stSidebar"] [data-testid="stPopover"] button {
-    min-width: 32px;
-    min-height: 36px;
+[class*="st-key-chat_"] button[data-testid="stBaseButton-secondary"] {
+    background: transparent;
+    border-color: transparent;
+}
+
+[class*="st-key-active_chat_"] button[data-testid="stBaseButton-secondary"] {
+    background: var(--selected);
+    border-color: var(--control-line);
+}
+
+[data-testid="stSidebar"] [data-testid="stPopoverButton"] {
+    width: 100%;
+    min-height: 34px;
+    padding: 4px;
     justify-content: center;
 }
 
-[class*="st-key-active_chat_"] button {
-    background: var(--selected);
-}
-
 .st-key-new_chat button {
-    min-height: 40px;
+    min-height: 38px;
+    justify-content: flex-start;
     border-color: var(--ink);
-    border-radius: 8px;
     background: var(--ink);
     color: #141414;
     font-weight: 600;
@@ -86,38 +118,16 @@
     color: #141414;
 }
 
-.chat-heading {
-    padding: 16px 0 24px;
+.workspace-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    min-height: 40px;
     border-bottom: 1px solid var(--line);
-}
-
-.chat-heading h1 {
-    padding: 0;
-    margin: 0;
-    max-width: 100%;
-    font-size: clamp(24px, 4vw, 36px);
-    line-height: 1.12;
-    font-weight: 600;
-    letter-spacing: -.035em;
-    overflow-wrap: anywhere;
-}
-
-.chat-heading.is-empty {
-    padding-top: clamp(32px, 8vh, 88px);
-    padding-bottom: 24px;
-}
-
-.chat-heading.is-empty h1 {
-    font-size: clamp(36px, 6vw, 64px);
-    font-weight: 500;
-    letter-spacing: -.055em;
-}
-
-.chat-heading p {
-    margin: 12px 0 0;
-    color: var(--secondary);
-    font-size: 16px;
-    line-height: 1.5;
+    color: var(--muted);
+    font-size: 12px;
 }
 
 .chat-status {
@@ -125,14 +135,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    color: var(--muted);
-    font: 400 12px/1.5 ui-monospace, Menlo, monospace;
 }
 
 .chat-status::before {
     content: "";
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
     border: 1px solid currentColor;
     border-radius: 50%;
 }
@@ -143,19 +152,66 @@
 }
 
 .chat-status .model-name {
+    margin-inline-start: 4px;
+    padding-inline-start: 12px;
+    border-inline-start: 1px solid var(--control-line);
     color: var(--secondary);
+}
+
+.chat-heading {
+    padding: 20px 0 8px;
+}
+
+.chat-heading h1 {
+    padding: 0;
+    margin: 0;
+    font-size: clamp(24px, 4vw, 36px);
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+}
+
+.chat-heading.is-empty {
+    padding-top: clamp(28px, 7vh, 76px);
+}
+
+.chat-heading.is-empty h1 {
+    max-width: 600px;
+    font-size: clamp(32px, 5.4vw, 56px);
+    font-weight: 500;
+    letter-spacing: -.05em;
+}
+
+.chat-heading p {
+    margin: 12px 0 0;
+    color: var(--secondary);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.st-key-starters {
+    max-width: 320px;
+}
+
+.st-key-starters button[data-testid="stBaseButton-secondary"] {
+    min-height: 36px;
+    padding: 4px 10px;
+    justify-content: flex-start;
+    text-align: left;
 }
 
 [data-testid="stChatMessage"] {
     padding: 16px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
     border-radius: 0;
     background: transparent;
     color: var(--ink);
-    border-bottom: 1px solid var(--line);
 }
 
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
-    padding-inline: 16px;
+    padding: 12px;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -164,6 +220,7 @@
 [data-testid="stChatMessage"] [data-testid^="stChatMessageAvatar"] {
     background: var(--selected);
     color: var(--secondary);
+    border-radius: var(--radius);
 }
 
 [data-testid="stChatMessageContent"] {
@@ -171,41 +228,90 @@
     overflow-wrap: anywhere;
 }
 
-.st-key-starters button {
-    min-height: 44px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background: var(--panel);
-    justify-content: flex-start;
-    text-align: left;
-}
-
-.stApp [data-testid="stBaseButton-secondary"]:hover,
-.st-key-starters button:hover {
-    background: var(--selected);
-    border-color: #777;
-    color: var(--ink);
+.chat-sender {
+    margin-bottom: 4px;
+    color: var(--secondary);
+    font-size: 12px;
+    font-weight: 600;
 }
 
 [data-testid="stBottom"] > div {
-    padding-inline: clamp(12px, 4vw, 32px);
-    border-top: 1px solid var(--line);
+    padding: 6px clamp(12px, 4vw, 24px) 12px;
     background: var(--canvas);
 }
 
-[data-testid="stChatInput"] {
-    max-width: 784px;
+.st-key-chat_composer {
+    position: relative;
+    container-type: inline-size;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 640px;
     margin-inline: auto;
-}
-
-[data-testid="stChatInputContainer"] {
-    border: 1px solid var(--line);
-    border-radius: 12px;
     background: var(--panel);
+    border: 1px solid var(--control-line);
+    border-radius: 16px;
 }
 
-[data-testid="stChatInputContainer"]:focus-within {
-    border-color: #8f8f8f;
+.st-key-chat_composer:focus-within {
+    border-color: #737373;
+}
+
+.st-key-chat_composer [data-testid="stChatInput"] > div {
+    border: 0;
+    border-radius: 15px;
+    padding: 6px 10px 8px;
+    gap: 4px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.st-key-chat_composer [data-testid="stChatInputTextArea"] {
+    padding: 4px 6px;
+    color: var(--ink);
+    font-size: 15px;
+}
+
+.st-key-chat_composer [data-testid="stChatInputTextArea"]::placeholder {
+    color: var(--muted);
+}
+
+.st-key-chat_composer :is([data-testid="stChatInputSubmitButton"], [data-testid="stChatInputApproveButton"]) {
+    border-radius: var(--radius);
+}
+
+.st-key-composer_tools {
+    padding: 0 12px 8px;
+}
+
+.st-key-composer_tools [data-baseweb="select"] > div {
+    min-height: 32px;
+    height: 32px;
+    border-color: var(--control-line);
+    border-radius: var(--radius);
+    background: var(--control);
+    color: var(--ink);
+    font-size: 13px;
+}
+
+@container (min-width: 440px) {
+    .st-key-composer_tools {
+        position: absolute;
+        z-index: 2;
+        inset-inline: 48px 92px;
+        bottom: 8px;
+        padding: 0;
+        pointer-events: none;
+        width: auto;
+    }
+
+    .st-key-composer_tools :is([data-testid="stSelectbox"], .stBidiComponent) {
+        pointer-events: auto;
+    }
+
+    .st-key-chat_composer:has([data-testid="stChatInputApproveButton"]) .st-key-composer_tools {
+        position: static;
+        padding: 0 12px 8px;
+    }
 }
 
 .stApp :is(button, input, textarea, a):focus-visible {
@@ -215,11 +321,11 @@
 
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"] {
-        padding-top: 48px;
+        padding-top: 44px;
     }
 
     .chat-heading.is-empty {
-        padding-top: 32px;
+        padding-top: 24px;
     }
 
     [data-testid="stChatMessage"] {
@@ -231,11 +337,4 @@
     .stApp :is(button, a) {
         transition: none;
     }
-}
-
-.chat-sender {
-    margin-bottom: 4px;
-    color: var(--secondary);
-    font-size: 13px;
-    font-weight: 600;
 }

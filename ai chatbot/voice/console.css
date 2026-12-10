@@ -83,6 +83,13 @@ button:not(:disabled), select {
 button:disabled, select:disabled {
     opacity: .55;
 }
+.voice-start:not([hidden]) {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+}
 .voice-start:not(:disabled) {
     border-color: #5a5a5a;
     background: #252525;
@@ -93,6 +100,43 @@ button:disabled, select:disabled {
     border-color: #f5f5f5;
     background: #f5f5f5;
     color: #151515;
+}
+.mic-icon {
+    position: relative;
+    box-sizing: border-box;
+    width: 15px;
+    height: 17px;
+}
+.mic-icon i {
+    display: block;
+    width: 6px;
+    height: 9px;
+    margin-inline: auto;
+    border: 1.5px solid currentColor;
+    border-radius: 5px;
+    box-sizing: border-box;
+}
+.mic-icon::before,
+.mic-icon::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+}
+.mic-icon::before {
+    top: 5px;
+    width: 11px;
+    height: 9px;
+    border: 1.5px solid currentColor;
+    border-top: 0;
+    border-radius: 0 0 7px 7px;
+}
+.mic-icon::after {
+    bottom: 0;
+    width: 1.5px;
+    height: 4px;
+    background: currentColor;
 }
 button:hover:not(:disabled), summary:hover {
     border-color: #aaa;

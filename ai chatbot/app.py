@@ -23,7 +23,8 @@ from local_voice import PREVIEW_TEXT, soft_neural_voice_available, synthesize_so
 from search_intent import train_search_classifier
 from voice_mode import spoken_text, transcribe_voice_turn, voice_console
 
-st.set_page_config(page_title="Local Chat", page_icon=":material/chat:", layout="wide")
+DEFAULT_CHATBOT_NAME = "Local Chat"
+MIC_MODES = ("default", "chat")
 
 APP_DIR = Path(__file__).resolve().parent
 DATA_FILE = Path(os.environ.get("LOCAL_CHAT_DATA_FILE", APP_DIR / ".chat_data.json")).expanduser()
@@ -47,7 +48,7 @@ def load_data():
 
 def save_data():
     state = st.session_state
-    data = {key: state[key] for key in ("bg_base64", "chats", "theme", "user_name", "ai_name", "auto_lookup")}
+    data = {key: state[key] for key in ("bg_base64", "chats", "theme", "user_name", "chatbot_name", "auto_lookup", "mic_mode")}
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -75,18 +76,24 @@ if "data_loaded" not in st.session_state:
     st.session_state.chats = saved.get("chats", {})
     st.session_state.theme = saved.get("theme", "Background Mode")
     st.session_state.user_name = saved.get("user_name", "User")
-    st.session_state.ai_name = saved.get("ai_name", "AI")
+    legacy_name = saved.get("ai_name")
+    st.session_state.chatbot_name = saved.get("chatbot_name") or (
+        legacy_name if legacy_name and legacy_name != "AI" else DEFAULT_CHATBOT_NAME
+    )
     st.session_state.auto_lookup = saved.get("auto_lookup", True)
+    mic_mode = saved.get("mic_mode")
+    st.session_state.mic_mode = mic_mode if mic_mode in MIC_MODES else "default"
     st.session_state.data_loaded = True
 
 st.session_state.setdefault("auto_lookup", True)
+st.session_state.setdefault("mic_mode", "default")
 
 if "theme" not in st.session_state:
     st.session_state.theme = "Background Mode"
 if "user_name" not in st.session_state:
     st.session_state.user_name = "User"
-if "ai_name" not in st.session_state:
-    st.session_state.ai_name = "AI"
+st.session_state.setdefault("chatbot_name", DEFAULT_CHATBOT_NAME)
+st.set_page_config(page_title=st.session_state.chatbot_name, layout="wide")
 
 if "bg_base64" not in st.session_state:
     st.session_state.bg_base64 = ""
@@ -138,7 +145,7 @@ def model_is_installed(model):
 
 
 def export_chat(chat_id, chat):
-    headings = {"user": st.session_state.user_name, "assistant": st.session_state.ai_name}
+    headings = {"user": st.session_state.user_name, "assistant": st.session_state.chatbot_name}
     transcript = [f"# {chat['name']}"]
     for message in chat["messages"]:
         if message["role"] in headings:
@@ -171,11 +178,15 @@ def stream_reply(model, messages, *, voice=False):
             yield chunk.message.content
 
 
+known = [model for model in MODEL_LABELS if model_is_installed(model)]
+known_aliases = {*MODEL_LABELS, f"{LEGACY_MODEL}:latest"}
+other = [model for model in models or [] if model not in known_aliases]
+
 reply_errors = st.session_state.setdefault("reply_errors", {})
 # --- SIDEBAR ---
 with st.sidebar:
     st.markdown(
-        '<div class="workspace-brand"><span aria-hidden="true">LC</span><h2>Local Chat</h2></div>',
+        f'<h2 class="workspace-brand">{escape(st.session_state.chatbot_name)}</h2>',
         unsafe_allow_html=True,
     )
 
@@ -239,6 +250,11 @@ with st.sidebar:
     active_chat = chats[st.session_state.current_chat_id]
     st.divider()
     with st.expander("Settings", icon=":material/settings:"):
+        selected_model = st.selectbox(
+            "Model", known + other or [FAST_MODEL],
+            format_func=lambda model: MODEL_LABELS.get(model, (model, model))[0],
+            help="Download models with Ollama to make them available here.",
+        )
         st.toggle(
             "Automatic live lookup",
             key="auto_lookup",
@@ -251,9 +267,12 @@ with st.sidebar:
             save_data()
             st.rerun()
 
-        new_ai = st.text_input("Assistant Name", value=st.session_state.ai_name)
-        if new_ai != st.session_state.ai_name:
-            st.session_state.ai_name = new_ai
+        chatbot_name = st.text_input(
+            "Chatbot name", value=st.session_state.chatbot_name, max_chars=48,
+            help="Leave blank to restore Local Chat.",
+        ).strip() or DEFAULT_CHATBOT_NAME
+        if chatbot_name != st.session_state.chatbot_name:
+            st.session_state.chatbot_name = chatbot_name
             save_data()
             st.rerun()
 
@@ -285,36 +304,36 @@ active_chat_id = st.session_state.current_chat_id
 last_reply = next((message["content"] for message in reversed(current_messages)
                    if message["role"] == "assistant"), "")
 voice_receipt = st.session_state.get("voice_receipt", {})
-known = [model for model in MODEL_LABELS if model_is_installed(model)]
-known_aliases = {*MODEL_LABELS, f"{LEGACY_MODEL}:latest"}
-other = [model for model in models or [] if model not in known_aliases]
 
 with st.bottom:
     with st.container(key="chat_composer"):
         chat_value = st.chat_input(
-            placeholder="Message Local Chat",
+            placeholder=f"Message {st.session_state.chatbot_name}",
             accept_file="multiple",
             file_type=["txt", "md", "py", "csv", "html", "pdf"],
-            accept_audio=True,
+            accept_audio=st.session_state.mic_mode == "default",
             height=44,
         )
         with st.container(key="composer_tools", horizontal=True, horizontal_alignment="right", gap="small"):
-            selected_model = st.selectbox(
-                "Model", known + other or [FAST_MODEL],
-                format_func=lambda model: MODEL_LABELS.get(model, (model, model))[0],
-                label_visibility="collapsed", width=128,
-            )
             voice_event = voice_console()(
                 key="voice_console",
                 data={
                     "chat": active_chat_id,
                     "lastReply": spoken_text(last_reply),
                     "neuralVoice": soft_neural_voice_available(),
+                    "mode": st.session_state.mic_mode,
                     "receipt": voice_receipt if voice_receipt.get("chat") == active_chat_id else None,
                 },
                 width="content",
                 on_turn_change=lambda: None,
+                on_mode_change=lambda: None,
             )
+
+selected_mode = getattr(voice_event, "mode", None)
+if selected_mode in MIC_MODES and selected_mode != st.session_state.mic_mode:
+    st.session_state.mic_mode = selected_mode
+    save_data()
+    st.rerun()
 
 ready = model_is_installed(selected_model)
 if models is None:
@@ -357,7 +376,7 @@ if setup_hint:
 for message in current_messages:
     if message["role"] != "system":
         with st.chat_message(message["role"]):
-            name = st.session_state.user_name if message["role"] == "user" else st.session_state.ai_name
+            name = st.session_state.user_name if message["role"] == "user" else st.session_state.chatbot_name
             sender_label(name)
             st.markdown(message["content"])
 
@@ -516,7 +535,7 @@ if prompt:
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        sender_label(st.session_state.ai_name)
+        sender_label(st.session_state.chatbot_name)
         reply = local_answer
         sources = []
         if weather:

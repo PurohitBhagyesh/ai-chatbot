@@ -235,9 +235,12 @@
     font-weight: 600;
 }
 
-[data-testid="stBottom"] > div {
-    padding: 6px clamp(12px, 4vw, 24px) 12px;
-    background: var(--canvas);
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    background: var(--panel);
 }
 
 .st-key-chat_composer {
@@ -245,11 +248,8 @@
     container-type: inline-size;
     box-sizing: border-box;
     width: 100%;
-    max-width: 640px;
-    margin-inline: auto;
     background: var(--panel);
-    border: 1px solid var(--control-line);
-    border-radius: 16px;
+    border-top: 1px solid var(--control-line);
 }
 
 .st-key-chat_composer:focus-within {
@@ -258,8 +258,8 @@
 
 .st-key-chat_composer [data-testid="stChatInput"] > div {
     border: 0;
-    border-radius: 15px;
-    padding: 6px 10px 8px;
+    border-radius: 0;
+    padding: 6px 12px max(8px, env(safe-area-inset-bottom));
     gap: 4px;
     background: transparent;
     box-shadow: none;
@@ -283,28 +283,22 @@
     padding: 0 12px 8px;
 }
 
-.st-key-composer_tools [data-baseweb="select"] > div {
-    min-height: 32px;
-    height: 32px;
-    border-color: var(--control-line);
-    border-radius: var(--radius);
-    background: var(--control);
-    color: var(--ink);
-    font-size: 13px;
-}
-
-@container (min-width: 440px) {
+@container (min-width: 256px) {
     .st-key-composer_tools {
         position: absolute;
         z-index: 2;
-        inset-inline: 48px 92px;
+        inset-inline: 48px 48px;
         bottom: 8px;
         padding: 0;
         pointer-events: none;
         width: auto;
     }
 
-    .st-key-composer_tools :is([data-testid="stSelectbox"], .stBidiComponent) {
+    .st-key-chat_composer:has([data-testid="stChatInputMicButton"]) .st-key-composer_tools {
+        inset-inline-end: 92px;
+    }
+
+    .st-key-composer_tools .stBidiComponent {
         pointer-events: auto;
     }
 
@@ -339,26 +333,10 @@
     }
 }
 
-.workspace-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-block: 4px 8px;
-}
-
-.workspace-brand span {
-    display: grid;
-    width: 32px;
-    height: 32px;
-    place-items: center;
-    border: 1px solid var(--control-line);
-    border-radius: 8px;
-    font: 600 11px/1 ui-monospace, Menlo, monospace;
-}
-
-.workspace-brand h2 {
+[data-testid="stSidebar"] .workspace-brand {
     margin: 0;
-    padding: 0;
+    padding: 4px 0 8px;
+    overflow-wrap: anywhere;
 }
 
 .st-key-conversation_heading [data-testid="stDownloadButton"] button {

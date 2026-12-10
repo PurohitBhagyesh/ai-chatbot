@@ -46,13 +46,13 @@ ollama pull llama3.2:1b
 ollama pull qwen3:4b-instruct-2507-q4_K_M
 ```
 
-| Composer option | Model | When to use it |
+| Settings → Model | Model | When to use it |
 | --- | --- | --- |
 | **Fast · 1B** | `llama3.2:1b` | Quick text replies and voice turns |
 | **Detailed · 4B** | [Qwen3 4B Instruct](https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M) | Coding, structured requests, and longer explanations |
 | **Llama · 3B** | `llama3.2` | An alternative if you already have the 3B model |
 
-The model picker lists installed models. The Detailed option uses the instruction-tuned Qwen3 variant for direct answers. Spoken turns use a shorter response limit on every model.
+Open **Settings → Model** in the sidebar to switch between installed models. The Detailed option uses the instruction-tuned Qwen3 variant for direct answers. Spoken turns use a shorter response limit on every model.
 
 ## Run the app
 
@@ -67,20 +67,18 @@ Open [localhost:8501](http://localhost:8501). If that port is busy, replace `850
 
 Try **“Explain overfitting with a simple example”** for a local reply or **“What’s the weather in Mumbai today?”** for a live lookup. Use `/search <query>` to search explicitly, or turn off **Automatic live lookup** in Settings to search only when requested. The `/clear` command clears the current conversation.
 
+You can change the **Chatbot name** in Settings. The default is **Local Chat**.
+
 ## Use voice chat
 
-Open Local Chat on localhost in a desktop browser. Choose **Voice chat** beside the model picker and allow microphone access. Speak, then pause briefly to send your turn. The assistant reads its reply aloud and resumes listening.
+Open Local Chat on localhost in a desktop browser and allow microphone access when prompted. Choose a mode under **⋯ → Microphone mode** beside the message box:
 
-| Button | What it does |
+| Mode | What happens when you click the microphone |
 | --- | --- |
-| **+** | Attach files to a message |
-| **Model picker** | Switch between installed Ollama models |
-| **Microphone** | Record and send one voice message |
-| **Voice chat / End voice** | Start or end the hands-free conversation |
-| **⋯** | Open voice options, choose English (India), English (US), or Hindi, and select a playback voice |
-| **Preview voice** | Hear the selected voice before starting |
-| **Read last reply** | Read the latest assistant message aloud, including replies to typed questions |
-| **Interrupt reply** | Stop the spoken reply and listen for your next turn |
+| **Default · one message** | Record a single voice message. Approve the recording to send it and get a text reply. |
+| **Chat-to-chat · hands-free** | Start a conversation. Speak, then pause to send your turn. The assistant reads its reply aloud and resumes listening. Click the same microphone again to end. |
+
+In **⋯**, choose the recognition language and playback voice. **Preview voice** plays a short sample, **Read last reply** reads a typed or spoken response aloud, and **Interrupt reply** stops playback and resumes listening in hands-free mode. The **+** button attaches files.
 
 **Soft neural (local)** uses Kokoro’s `af_heart` voice for English. Enable it from the repository root with your virtual environment active:
 

@@ -93,6 +93,7 @@ function createConsole(root) {
     const status = root.querySelector(".voice-state");
     const meter = root.querySelector(".voice-meter span");
     const language = root.querySelector(".voice-language");
+    const micMode = root.querySelector(".mic-mode");
     const voiceChoice = root.querySelector(".voice-choice");
     const preview = root.querySelector(".voice-preview");
     const synthesis = window.speechSynthesis;
@@ -109,10 +110,13 @@ function createConsole(root) {
     function show(next, message) {
         state = next;
         status.textContent = message;
-        start.textContent = active ? "End voice" : "Voice chat";
-        start.title = message;
+        const handsFree = data?.mode === "chat";
+        const micLabel = active ? "End hands-free voice chat" : "Start hands-free voice chat";
+        start.hidden = !handsFree;
+        start.setAttribute("aria-label", micLabel);
+        start.title = active ? micLabel + " · " + message : micLabel;
         start.setAttribute("aria-pressed", String(active));
-        start.disabled = !supported;
+        start.disabled = !supported || !handsFree;
         const reading = !active && (next === "speaking" || next === "preparing");
         speak.disabled = !reading && (active || !data?.lastReply || !(synthesis || useNeural()));
         speak.textContent = reading ? "Stop reading" : "Read last reply";
@@ -337,6 +341,10 @@ function createConsole(root) {
     }
 
     start.onclick = () => active ? end() : void begin();
+    micMode.onchange = () => {
+        end();
+        notify("mode", micMode.value);
+    };
     preview.onclick = () => playRequested("preview", previews[language.value] ?? previews["en-IN"]);
     language.onchange = () => {
         updateVoiceChoices();
@@ -373,11 +381,16 @@ function createConsole(root) {
     return {
         update(args) {
             const previousChat = data?.chat;
+            const previousMode = data?.mode;
             const neuralChanged = data?.neuralVoice !== args.data.neuralVoice;
             data = args.data;
             if (neuralChanged) updateVoiceChoices();
             notify = args.setTriggerValue;
+            micMode.value = data.mode ?? "default";
             if (previousChat && previousChat !== data.chat) end();
+            if (previousMode !== data.mode) {
+                end(data.mode === "chat" ? "Tap the microphone to start hands-free chat" : "Tap the microphone to record one message");
+            }
             if (data.receipt?.id === pending && pending) {
                 pending = null;
                 clearTimeout(replyTimer);

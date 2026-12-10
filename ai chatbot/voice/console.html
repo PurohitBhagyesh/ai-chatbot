@@ -1,12 +1,11 @@
 <section class="voice-console" aria-label="Voice chat">
-  <button type="button" class="voice-start">Voice chat</button>
   <details class="voice-options">
-    <summary aria-label="Voice options" title="Voice options">
+    <summary aria-label="Microphone mode and voice options" title="Microphone mode and voice options">
       <span aria-hidden="true">⋯</span>
     </summary>
     <div class="voice-panel">
       <div class="voice-header">
-        <span class="voice-title">Voice chat</span>
+        <span class="voice-title">Microphone</span>
         <label>
           <span class="sr-only">Voice language</span>
           <select class="voice-language">
@@ -16,6 +15,13 @@
           </select>
         </label>
       </div>
+      <label class="voice-picker">
+        <span>Microphone mode</span>
+        <select class="mic-mode">
+          <option value="default">Default · one message</option>
+          <option value="chat">Chat-to-chat · hands-free</option>
+        </select>
+      </label>
       <label class="voice-picker">
         <span>Playback voice</span>
         <select class="voice-choice">
@@ -29,7 +35,10 @@
         <button type="button" class="voice-speak" disabled>Read last reply</button>
       </div>
       <button type="button" class="voice-interrupt" hidden>Interrupt reply</button>
-      <p>Google transcribes each recording. Your browser reads replies aloud.</p>
+      <p>Google transcribes recordings. Playback uses the selected voice.</p>
     </div>
   </details>
+  <button type="button" class="voice-start" aria-label="Start hands-free voice chat" hidden>
+    <span class="mic-icon" aria-hidden="true"><i></i></span>
+  </button>
 </section>

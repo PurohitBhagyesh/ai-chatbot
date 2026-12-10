@@ -3,6 +3,7 @@
 from io import BytesIO
 from pathlib import Path
 import base64
+import json
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -139,6 +140,35 @@ class LocalChatTests(unittest.TestCase):
             self.assertEqual(chat.call_args.kwargs["model"], model)
             self.assertTrue(chat.call_args.kwargs["stream"])
             self.assertEqual(chat.call_args.kwargs["options"]["num_ctx"], 4096)
+
+
+    def test_microphone_mode_switches_recorders_and_persists(self):
+        mode = None
+
+        def component(*, data, **kwargs):
+            return SimpleNamespace(turn=None, mode=mode)
+
+        with TemporaryDirectory() as directory:
+            history = Path(directory) / "history.json"
+            with patch.dict("os.environ", {"LOCAL_CHAT_DATA_FILE": str(history)}), patch(
+                "voice_mode.voice_console", return_value=component
+            ), patch("ollama.Client.list", side_effect=ConnectionError):
+                app = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
+                self.assertFalse(app.exception)
+                self.assertTrue(app.chat_input[0].proto.accept_audio)
+
+                mode = "chat"
+                app.run()
+                self.assertFalse(app.exception)
+                self.assertFalse(app.chat_input[0].proto.accept_audio)
+                self.assertEqual(json.loads(history.read_text())["mic_mode"], "chat")
+
+                mode = None
+                reopened = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
+                self.assertFalse(reopened.chat_input[0].proto.accept_audio)
+                mode = "default"
+                reopened.run()
+                self.assertTrue(reopened.chat_input[0].proto.accept_audio)
 
 
 if __name__ == "__main__":

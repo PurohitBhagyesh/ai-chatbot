@@ -306,7 +306,6 @@ with st.bottom:
             placeholder=f"Message {st.session_state.chatbot_name}",
             accept_file="multiple",
             file_type=["txt", "md", "py", "csv", "html", "pdf"],
-            height=44,
         )
         with st.container(key="composer_tools", horizontal=True, horizontal_alignment="right", gap="small"):
             voice_event = voice_console()(

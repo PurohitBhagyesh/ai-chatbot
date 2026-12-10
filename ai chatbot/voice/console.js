@@ -85,7 +85,62 @@ async function encodeWav(chunks, sampleRate) {
     return btoa(binary);
 }
 
+function alignComposerControls(root) {
+    const host = root.host ?? root.getRootNode?.().host ?? root;
+    const composer = host.closest?.(".st-key-chat_composer");
+    if (!composer) return { schedule() {}, stop() {} };
+
+    const controls = root.querySelector(".voice-console");
+    const editor = composer.querySelector('[data-testid="stChatInput"]');
+    let adjustment = 0;
+    let frame = 0;
+
+    function measure() {
+        frame = 0;
+        const send = composer.querySelector('[data-testid="stChatInputSubmitButton"], [data-testid="stChatInputStopButton"]');
+        if (!send || composer.clientWidth < 280) {
+            composer.style.removeProperty("--composer-actions-offset");
+            composer.style.removeProperty("--composer-popover-offset");
+            adjustment = 0;
+            return;
+        }
+        const sendRect = send.getBoundingClientRect();
+        const controlsRect = controls.getBoundingClientRect();
+        const composerRect = composer.getBoundingClientRect();
+        const center = rect => rect.top + rect.height / 2;
+        const delta = center(sendRect) - center(controlsRect);
+        if (Math.abs(delta) >= .5) {
+            adjustment += delta;
+            composer.style.setProperty("--composer-actions-offset", `${adjustment}px`);
+        }
+        const updatedControlsRect = controls.getBoundingClientRect();
+        const popoverOffset = Math.max(0, Math.round(updatedControlsRect.top - composerRect.top));
+        composer.style.setProperty("--composer-popover-offset", `${popoverOffset}px`);
+    }
+
+    function schedule() {
+        if (!frame) frame = requestAnimationFrame(measure);
+    }
+
+    const observer = new ResizeObserver(schedule);
+    observer.observe(composer);
+    observer.observe(controls);
+    if (editor) observer.observe(editor);
+    schedule();
+
+    return {
+        schedule,
+        stop() {
+            observer.disconnect();
+            if (frame) cancelAnimationFrame(frame);
+            composer.style.removeProperty("--composer-actions-offset");
+            composer.style.removeProperty("--composer-popover-offset");
+        },
+    };
+}
+
 function createConsole(root) {
+    const alignment = alignComposerControls(root);
     const start = root.querySelector(".voice-start");
     const options = root.querySelector(".voice-options");
     const speak = root.querySelector(".voice-speak");
@@ -373,7 +428,10 @@ function createConsole(root) {
         end();
         notify("mode", nextMode);
     };
-    options.ontoggle = () => show(state, status.textContent);
+    options.ontoggle = () => {
+        alignment.schedule();
+        show(state, status.textContent);
+    };
     preview.onclick = () => playRequested("preview", previews[language.value] ?? previews["en-IN"]);
     language.onchange = () => {
         updateVoiceChoices();
@@ -403,7 +461,11 @@ function createConsole(root) {
         if (document.hidden && (active || state === "speaking" || state === "preparing")) end();
     };
     const onPageHide = () => end();
+    const onOutsidePointerDown = event => {
+        if (options.open && !event.composedPath().includes(options)) options.open = false;
+    };
     document.addEventListener("visibilitychange", onHidden);
+    document.addEventListener("pointerdown", onOutsidePointerDown);
     window.addEventListener("pagehide", onPageHide);
     show("idle", supported ? "Microphone off" : "Live microphone needs localhost or HTTPS in a supported browser");
 
@@ -430,11 +492,14 @@ function createConsole(root) {
             } else {
                 show(state, status.textContent);
             }
+            alignment.schedule();
         },
         dispose() {
+            alignment.stop();
             end();
             if (playbackContext && playbackContext.state !== "closed") void playbackContext.close().catch(() => {});
             document.removeEventListener("visibilitychange", onHidden);
+            document.removeEventListener("pointerdown", onOutsidePointerDown);
             window.removeEventListener("pagehide", onPageHide);
             synthesis?.removeEventListener?.("voiceschanged", updateVoiceChoices);
         },

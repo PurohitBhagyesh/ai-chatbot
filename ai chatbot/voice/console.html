@@ -1,18 +1,29 @@
 <section class="voice-console" aria-label="Voice chat">
   <div class="mic-control" role="group" aria-label="Microphone">
     <button type="button" class="voice-start" aria-label="Record a voice message">
-      <span class="mic-icon" aria-hidden="true"><i></i></span>
+      <svg class="mic-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" x2="12" y1="19" y2="22"/>
+      </svg>
     </button>
     <button type="button" class="mic-mode" aria-label="Switch to Chat-to-chat">Default</button>
   </div>
   <div class="voice-feedback" role="status" aria-live="polite" hidden></div>
   <details class="voice-options">
     <summary aria-label="Voice settings" title="Voice settings">
-      <span class="settings-icon" aria-hidden="true"></span>
+      <svg class="settings-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="21" x2="14" y1="8" y2="8"/>
+        <line x1="10" x2="3" y1="8" y2="8"/>
+        <line x1="21" x2="12" y1="16" y2="16"/>
+        <line x1="8" x2="3" y1="16" y2="16"/>
+        <circle cx="12" cy="8" r="2"/>
+        <circle cx="10" cy="16" r="2"/>
+      </svg>
     </summary>
     <div class="voice-panel">
       <div class="voice-header">
-        <span class="voice-title">Microphone</span>
+        <span class="voice-title">Voice &amp; audio</span>
         <label>
           <span class="sr-only">Voice language</span>
           <select class="voice-language">
@@ -28,8 +39,10 @@
           <option value="">Soft voice (auto)</option>
         </select>
       </label>
-      <div class="voice-state" aria-hidden="true">Microphone off</div>
-      <div class="voice-meter" aria-hidden="true"><span></span></div>
+      <div class="voice-status-block">
+        <div class="voice-state" aria-hidden="true">Microphone off</div>
+        <div class="voice-meter" aria-hidden="true"><span></span></div>
+      </div>
       <div class="voice-panel-actions">
         <button type="button" class="voice-preview">Preview voice</button>
         <button type="button" class="voice-speak" disabled>Read last reply</button>

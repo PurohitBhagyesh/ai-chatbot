@@ -191,12 +191,12 @@
 }
 
 .st-key-starters {
-    max-width: 320px;
+    max-width: 520px;
 }
 
 .st-key-starters button[data-testid="stBaseButton-secondary"] {
-    min-height: 36px;
-    padding: 4px 10px;
+    min-height: 44px;
+    padding: 4px 12px;
     justify-content: flex-start;
     text-align: left;
 }
@@ -336,5 +336,48 @@
 @media (prefers-reduced-motion: reduce) {
     .stApp :is(button, a) {
         transition: none;
+    }
+}
+
+.workspace-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 4px 8px;
+}
+
+.workspace-brand span {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 1px solid var(--control-line);
+    border-radius: 8px;
+    font: 600 11px/1 ui-monospace, Menlo, monospace;
+}
+
+.workspace-brand h2 {
+    margin: 0;
+    padding: 0;
+}
+
+.st-key-conversation_heading [data-testid="stDownloadButton"] button {
+    justify-content: center;
+    min-height: 34px;
+    font-size: 13px;
+}
+
+@media (max-width: 520px) {
+    .workspace-bar {
+        min-height: 44px;
+        padding-block: 6px;
+    }
+
+    .chat-status {
+        row-gap: 4px;
+    }
+
+    .st-key-starters button[data-testid="stBaseButton-secondary"] {
+        min-height: 36px;
     }
 }

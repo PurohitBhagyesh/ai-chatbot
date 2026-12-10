@@ -1,0 +1,2 @@
+pykokoro[cpu]==0.10.13
+espeakng-loader==0.2.4

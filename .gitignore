@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 
 .chat_data.json.*.tmp
+
+.voice-cache/

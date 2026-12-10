@@ -11,6 +11,7 @@ import uuid
 import wave
 from unittest.mock import patch
 
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parents[1] / "ai chatbot"
@@ -22,6 +23,9 @@ from voice_mode import transcribe_voice_turn
 
 
 class LocalChatTests(unittest.TestCase):
+    def setUp(self):
+        st.cache_data.clear()
+
     def test_search_intent_on_held_out_prompts(self):
         train, _ = load_examples("train")
         test, labels = load_examples("test")
@@ -101,6 +105,40 @@ class LocalChatTests(unittest.TestCase):
             self.assertFalse(app.exception)
             recognize.assert_called_once()
             chat.assert_called_once()
+
+
+    def test_arithmetic_bypasses_web_and_model(self):
+        with TemporaryDirectory() as directory, patch.dict(
+            "os.environ", {"LOCAL_CHAT_DATA_FILE": str(Path(directory) / "history.json")}
+        ), patch("ollama.Client.list", side_effect=ConnectionError), patch(
+            "ollama.chat"
+        ) as chat, patch("live_lookup.search_web") as search:
+            app = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
+            app.chat_input[0].set_value("What is 17 times 23? Give just the number.").run()
+            self.assertFalse(app.exception)
+            history = app.session_state.chats[app.session_state.current_chat_id]["messages"]
+            self.assertEqual(history[-1]["content"], "391")
+            chat.assert_not_called()
+            search.assert_not_called()
+
+    def test_detailed_model_is_selectable_and_streams_a_reply(self):
+        model = "qwen3:4b-instruct-2507-q4_K_M"
+        models = SimpleNamespace(models=[SimpleNamespace(model=name) for name in ("llama3.2:1b", model)])
+        chunk = SimpleNamespace(message=SimpleNamespace(content="391"))
+        with TemporaryDirectory() as directory, patch.dict(
+            "os.environ", {"LOCAL_CHAT_DATA_FILE": str(Path(directory) / "history.json")}
+        ), patch("ollama.Client.list", return_value=models), patch(
+            "ollama.chat", side_effect=lambda **_: iter([chunk])
+        ) as chat:
+            app = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
+            picker = next(widget for widget in app.selectbox if widget.label == "Model")
+            self.assertIn("Detailed · 4B", picker.options)
+            picker.set_value(model).run()
+            app.chat_input[0].set_value("Explain why leaves change color.").run()
+            self.assertFalse(app.exception)
+            self.assertEqual(chat.call_args.kwargs["model"], model)
+            self.assertTrue(chat.call_args.kwargs["stream"])
+            self.assertEqual(chat.call_args.kwargs["options"]["num_ctx"], 4096)
 
 
 if __name__ == "__main__":

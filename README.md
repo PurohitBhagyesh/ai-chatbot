@@ -6,34 +6,66 @@ Built with **Python**, **Streamlit**, **Ollama**, and **scikit-learn**.
 
 ## What you can do
 
-- Chat with an installed Ollama model. Choose **Fast (Llama 3.2 1B)** for shorter replies or **Detailed (Llama 3.2 3B)** for more involved ones.
+- Stream replies from an installed Ollama model. Choose **Fast (Llama 3.2 1B)** for quick turns or **Detailed (Qwen3 4B)** for coding, explanation, and structured responses.
 - Ask for current weather by city and get a timestamped forecast from Open-Meteo. Other live searches include source links in the reply.
 - Attach a PDF, CSV, Python, HTML, Markdown, or text file. You can also paste a web page URL or use voice input.
 - Find saved conversations by title or message text, rename them, and export them as Markdown.
 - Talk hands-free from the compact composer, preview a playback voice, or have a typed chat reply read aloud.
 
-## Run locally
+## Installation
 
-Use Python 3.14 for the tested setup. Install [Ollama](https://ollama.com/download) and start it before pulling a model. The desktop app can start the server for you. With the CLI, run `ollama serve` in a separate terminal if the server is not already running.
+### 1. Set up Python and Ollama
+
+Install [Python](https://www.python.org/downloads/) and [Ollama](https://ollama.com/download). Python 3.14 is the tested version. Start the Ollama desktop app, or run `ollama serve` in a separate terminal if it is not already running.
+
+Clone the repo and create a virtual environment:
 
 ```bash
 git clone https://github.com/PurohitBhagyesh/ai-chatbot.git
 cd ai-chatbot
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-
-ollama pull llama3.2:1b
-# Optional larger model
-ollama pull llama3.2
-
-cd "ai chatbot"
-python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Open [localhost:8501](http://localhost:8501). Try **“What’s the weather in Mumbai today?”** for a live lookup and **“Explain overfitting with a simple example”** for a local reply.
+Activate it with the command for your shell, then install the dependencies:
 
-Use `/search <query>` to explicitly search, or turn off **Automatic live lookup** in Settings to search only when requested. The `/clear` command clears the current conversation.
+| Shell | Activate the environment |
+| --- | --- |
+| macOS or Linux (Bash or Zsh) | `source .venv/bin/activate` |
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 2. Download a model
+
+Install the smaller model to get started, and optionally add Qwen3:
+
+```bash
+ollama pull llama3.2:1b
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+```
+
+| Composer option | Model | When to use it |
+| --- | --- | --- |
+| **Fast · 1B** | `llama3.2:1b` | Quick text replies and voice turns |
+| **Detailed · 4B** | [Qwen3 4B Instruct](https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M) | Coding, structured requests, and longer explanations |
+| **Llama · 3B** | `llama3.2` | An alternative if you already have the 3B model |
+
+The model picker lists installed models. The Detailed option uses the instruction-tuned Qwen3 variant for direct answers. Spoken turns use a shorter response limit on every model.
+
+## Run the app
+
+From the repository root, with the virtual environment active:
+
+```bash
+cd "ai chatbot"
+python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Open [localhost:8501](http://localhost:8501). If that port is busy, replace `8501` with `8502` in the command and browser URL. If the app shows **Ollama offline**, start Ollama and choose **Check connection**.
+
+Try **“Explain overfitting with a simple example”** for a local reply or **“What’s the weather in Mumbai today?”** for a live lookup. Use `/search <query>` to search explicitly, or turn off **Automatic live lookup** in Settings to search only when requested. The `/clear` command clears the current conversation.
 
 ## Use voice chat
 
@@ -50,14 +82,22 @@ Open Local Chat on localhost in a desktop browser. Choose **Voice chat** beside 
 | **Read last reply** | Read the latest assistant message aloud, including replies to typed questions |
 | **Interrupt reply** | Stop the spoken reply and listen for your next turn |
 
-**Soft voice (auto)** prefers a feminine-sounding voice from those your browser offers for the selected language. Playback is a little slower and higher pitched. To hear an alternative, select a voice from the menu and choose **Preview voice**.
+**Soft neural (local)** uses Kokoro’s `af_heart` voice for English. Enable it from the repository root with your virtual environment active:
 
-Voice mode pauses the microphone during playback and releases it when you end the session. Each recording goes to Google's speech recognition service for transcription, then Ollama generates the reply locally. The browser provides the playback voice. Voice mode requires microphone permission, browser audio support, and internet access for transcription.
+```bash
+python -m pip install -r requirements-voice.txt
+python "ai chatbot/local_voice.py"
+```
+
+The setup downloads about 350 MB of model assets into the ignored `ai chatbot/.voice-cache/` directory. Restart Local Chat, then choose **⋯ → Preview voice**. Hindi and explicitly selected system voices use browser playback. If the neural voice is unavailable, Local Chat uses a browser voice.
+
+Voice mode pauses the microphone during playback and releases it when you end the session. Each recording goes to Google's speech recognition service for transcription. Ollama generates the reply locally, and Kokoro can synthesize the English audio locally. Voice mode requires microphone permission, browser audio support, and internet access for transcription.
 
 ## How lookup works
 
 ```text
-Prompt → weather or explicit search rule → live lookup
+Prompt → basic arithmetic               → local calculator
+       → weather or explicit search rule → live lookup
        → search-intent classifier       → web sources → streamed Ollama reply
        → local route                    → streamed Ollama reply
 ```
@@ -68,6 +108,8 @@ Weather replies come directly from Open-Meteo data. For general searches, the ap
 | --- | --- |
 | [app.py](ai%20chatbot/app.py) | Interface, model selection, prompt routing, streaming, and history |
 | [voice_mode.py](ai%20chatbot/voice_mode.py) | Voice transcription and browser audio controls |
+| [local_voice.py](ai%20chatbot/local_voice.py) | Optional local Kokoro speech synthesis |
+| [local_calculator.py](ai%20chatbot/local_calculator.py) | Deterministic handling of simple arithmetic |
 | [live_lookup.py](ai%20chatbot/live_lookup.py) | Weather, web sources, and source links |
 | [search_intent.py](ai%20chatbot/search_intent.py) | TF-IDF features, logistic regression, and evaluation |
 | [data/](ai%20chatbot/data/) | Labeled training and held-out prompts |

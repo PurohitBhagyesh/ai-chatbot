@@ -100,8 +100,8 @@ function createConsole(root) {
     let data, notify;
     let active = false;
     let state = "idle";
-    let stream, audio, processor, utterance;
-    let generation = 0;
+    let stream, audio, processor, utterance, playbackContext, playbackSource;
+    let generation = 0, playbackRevision = 0;
     let pending = null;
     let replyTimer;
     let frames = [], heard = false, loudFrames = 0, quietFrames = 0, idleFrames = 0;
@@ -113,12 +113,13 @@ function createConsole(root) {
         start.title = message;
         start.setAttribute("aria-pressed", String(active));
         start.disabled = !supported;
-        speak.disabled = !synthesis || (!utterance && (active || !data?.lastReply));
-        speak.textContent = utterance && !active ? "Stop reading" : "Read last reply";
+        const reading = !active && (next === "speaking" || next === "preparing");
+        speak.disabled = !reading && (active || !data?.lastReply || !(synthesis || useNeural()));
+        speak.textContent = reading ? "Stop reading" : "Read last reply";
         interrupt.hidden = !(active && next === "speaking");
         language.disabled = active;
-        preview.disabled = active || !synthesis;
-        voiceChoice.disabled = active || !synthesis;
+        preview.disabled = active || next === "preparing" || !(synthesis || useNeural());
+        voiceChoice.disabled = active || next === "preparing" || !(synthesis || useNeural());
         if (next !== "listening") meter.style.transform = "scaleX(0)";
     }
 
@@ -127,11 +128,23 @@ function createConsole(root) {
     }
 
     function stopPlayback() {
-        if (!utterance) return;
-        utterance.onend = null;
-        utterance.onerror = null;
-        utterance = null;
-        synthesis.cancel();
+        playbackRevision += 1;
+        if (playbackSource) {
+            playbackSource.onended = null;
+            playbackSource.stop();
+            playbackSource.disconnect();
+            playbackSource = null;
+        }
+        if (utterance) {
+            utterance.onend = null;
+            utterance.onerror = null;
+            utterance = null;
+            synthesis.cancel();
+        }
+    }
+
+    function useNeural() {
+        return Boolean(window.AudioContext && data?.neuralVoice && language.value.startsWith("en-") && voiceChoice.value === "");
     }
 
     function end(message = "Microphone off") {
@@ -174,7 +187,9 @@ function createConsole(root) {
             const wav = await encodeWav(clip, audio.sampleRate);
             if (turnGeneration !== generation || !active) return;
             replyTimer = setTimeout(() => end("No reply yet. Start again to continue."), 105000);
-            notify("turn", { id, chat: data.chat, audio: wav, language: language.value });
+            notify("turn", {
+                id, chat: data.chat, audio: wav, language: language.value, neural: useNeural(),
+            });
         } catch {
             if (turnGeneration === generation) end("Could not process the microphone recording.");
         }
@@ -199,6 +214,8 @@ function createConsole(root) {
 
     async function begin() {
         stopPlayback();
+        pending = null;
+        clearTimeout(replyTimer);
         options.open = true;
         const request = ++generation;
         active = true;
@@ -239,12 +256,15 @@ function createConsole(root) {
         const selected = voiceChoice.value ?? "";
         const voices = synthesis?.getVoices() ?? [];
         const languageCode = language.value.split("-")[0];
-        voiceChoice.replaceChildren(new Option("Soft voice (auto)", ""));
+        const englishNeural = data?.neuralVoice && language.value.startsWith("en-");
+        voiceChoice.replaceChildren(new Option(englishNeural ? "Soft neural (local)" : "Soft browser voice", ""));
+        if (englishNeural) voiceChoice.append(new Option("Soft browser voice", "browser-auto"));
         for (const voice of voices.filter(item => item.lang.split("-")[0] === languageCode)) {
             voiceChoice.append(new Option(voice.name, voice.voiceURI));
         }
-        voiceChoice.value = voices.some(voice => voice.voiceURI === selected && voice.lang.split("-")[0] === languageCode)
-            ? selected : "";
+        const preserve = (englishNeural && selected === "browser-auto")
+            || voices.some(voice => voice.voiceURI === selected && voice.lang.split("-")[0] === languageCode);
+        voiceChoice.value = preserve ? selected : "";
     }
 
     function play(text) {
@@ -275,9 +295,54 @@ function createConsole(root) {
         synthesis.speak(reading);
     }
 
+    async function playNeural(receipt) {
+        stopPlayback();
+        const revision = playbackRevision;
+        const context = active ? audio : playbackContext;
+        show("speaking", active ? "Speaking · microphone paused" : "Reading aloud");
+        try {
+            if (!context) throw new Error("Playback is not available");
+            const bytes = Uint8Array.from(atob(receipt.audio), char => char.charCodeAt(0));
+            const buffer = await context.decodeAudioData(bytes.buffer);
+            if (playbackRevision !== revision) return;
+            const source = context.createBufferSource();
+            source.buffer = buffer;
+            source.connect(context.destination);
+            source.onended = () => {
+                if (playbackSource !== source) return;
+                playbackSource = null;
+                source.disconnect();
+                if (active) listen();
+                else show("idle", "Microphone off");
+            };
+            source.start();
+            playbackSource = source;
+        } catch {
+            if (playbackRevision === revision) play(receipt.reply);
+        }
+    }
+
+    function playRequested(action, text) {
+        if (!useNeural()) {
+            play(text);
+            return;
+        }
+        pending = crypto.randomUUID();
+        playbackContext ??= new AudioContext();
+        void playbackContext.resume().catch(() => {});
+        show("preparing", "Preparing neural audio…");
+        clearTimeout(replyTimer);
+        replyTimer = setTimeout(() => end("Voice preview timed out. Try again."), 105000);
+        notify("turn", { id: pending, chat: data.chat, language: language.value, action });
+    }
+
     start.onclick = () => active ? end() : void begin();
-    preview.onclick = () => play(previews[language.value] ?? previews["en-IN"]);
-    language.onchange = updateVoiceChoices;
+    preview.onclick = () => playRequested("preview", previews[language.value] ?? previews["en-IN"]);
+    language.onchange = () => {
+        updateVoiceChoices();
+        show(state, status.textContent);
+    };
+    voiceChoice.onchange = () => show(state, status.textContent);
     synthesis?.addEventListener?.("voiceschanged", updateVoiceChoices);
     updateVoiceChoices();
     options.onkeydown = event => {
@@ -287,11 +352,10 @@ function createConsole(root) {
         }
     };
     speak.onclick = () => {
-        if (utterance) {
-            stopPlayback();
-            show("idle", "Microphone off");
+        if (state === "speaking" || state === "preparing") {
+            end();
         } else {
-            play(data.lastReply);
+            playRequested("read", data.lastReply);
         }
     };
     interrupt.onclick = () => {
@@ -299,7 +363,7 @@ function createConsole(root) {
         listen();
     };
     const onHidden = () => {
-        if (document.hidden && (active || utterance)) end();
+        if (document.hidden && (active || state === "speaking" || state === "preparing")) end();
     };
     const onPageHide = () => end();
     document.addEventListener("visibilitychange", onHidden);
@@ -309,21 +373,25 @@ function createConsole(root) {
     return {
         update(args) {
             const previousChat = data?.chat;
+            const neuralChanged = data?.neuralVoice !== args.data.neuralVoice;
             data = args.data;
+            if (neuralChanged) updateVoiceChoices();
             notify = args.setTriggerValue;
             if (previousChat && previousChat !== data.chat) end();
             if (data.receipt?.id === pending && pending) {
                 pending = null;
                 clearTimeout(replyTimer);
-                if (data.receipt.reply) play(data.receipt.reply);
+                if (data.receipt.audio) void playNeural(data.receipt);
+                else if (data.receipt.reply) play(data.receipt.reply);
                 else if (data.receipt.retry) listen(data.receipt.error);
                 else end(data.receipt.error || "No reply was generated.");
             } else {
-                speak.disabled = !synthesis || (!utterance && (active || !data.lastReply));
+                show(state, status.textContent);
             }
         },
         dispose() {
             end();
+            if (playbackContext && playbackContext.state !== "closed") void playbackContext.close().catch(() => {});
             document.removeEventListener("visibilitychange", onHidden);
             window.removeEventListener("pagehide", onPageHide);
             synthesis?.removeEventListener?.("voiceschanged", updateVoiceChoices);

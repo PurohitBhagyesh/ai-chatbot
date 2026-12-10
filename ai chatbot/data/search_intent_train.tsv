@@ -1,0 +1,97 @@
+label	prompt
+local	Explain overfitting with an example
+local	Write a friendly email asking for a deadline extension
+local	Summarize the paragraph I pasted above
+local	Translate this sentence to Gujarati
+local	How do I reverse a list in Python?
+local	Calculate 17 percent of 420
+local	Explain why the sky looks blue
+local	What is the difference between weather and climate?
+local	Help me write a resume bullet about my project
+local	Suggest three names for my chatbot
+local	Write a short bedtime story about a cat
+local	Explain how a cricket match works
+local	Give me a recipe for lentil soup
+local	What is the capital of Japan?
+local	Explain what inflation means
+local	Convert 5 kilometers to meters
+local	Help me debug this loop
+local	Format the text below as a table
+local	What does an HTTP status code mean?
+local	Explain the rules of chess
+local	Tell me how neural networks learn
+local	Write a function that checks whether a number is prime
+local	Suggest a title for my essay
+local	Draft a study plan for next weekend
+local	Write a journal entry about today
+local	Make this message sound more professional
+local	Explain how interest rates affect loan payments
+local	Explain what an exchange rate measures
+local	How do I calculate the average from these numbers?
+local	Summarize the attached PDF
+local	Compare the two algorithms in my notes
+local	What makes a good weather forecast?
+local	Help me plan a fictional trip to Mars
+local	Write a template for an event announcement
+local	Explain how to use git branches
+local	Extract action items from these meeting notes
+local	Fix the grammar in this sentence
+local	Generate sample prompts for a classifier
+local	What is the difference between precision and recall?
+local	Find the typo in this paragraph
+local	How do I decide whether a laptop has enough RAM?
+local	Explain how train timetables are organized
+local	Write a practice quiz about world history
+local	Explain why prices change with demand
+local	What does AQI stand for?
+local	Write a poem about a storm
+local	Explain how football league standings work
+local	Show me how to calculate a percentage change
+search	What's the weather in Mumbai today?
+search	Will it rain in Pune tomorrow?
+search	What's the current temperature in Delhi?
+search	What is the forecast for Bangalore this weekend?
+search	Who won the cricket match yesterday?
+search	What's the live score of the India match?
+search	When is the next IPL game?
+search	What are today's football scores?
+search	What time does the match start tonight?
+search	What's the latest news about the election?
+search	Who is the current prime minister of Canada?
+search	What happened in the stock market today?
+search	What's the latest update on the train strike?
+search	What are this morning's top headlines?
+search	Is the museum open today?
+search	What concerts are happening in Mumbai this weekend?
+search	Find restaurants near me that are open now
+search	What time does the library close tonight?
+search	Find flights from Delhi to Goa for next Friday
+search	Show me available hotels in Jaipur this weekend
+search	Is my train running late today?
+search	How much does the new iPhone cost in India right now?
+search	What is the current price of gold in India?
+search	What is today's USD to INR exchange rate?
+search	Find the best deal on this laptop today
+search	Which grocery stores near me are open now?
+search	Has the new metro line opened yet?
+search	What's the latest stable version of Python?
+search	Are applications still open for the current intake?
+search	What are the latest visa rules for Japan?
+search	When is the next government exam registration deadline?
+search	What are the ticket prices for the show this weekend?
+search	Is the highway closed right now?
+search	What new movies are in theaters this week?
+search	Where is this series currently streaming?
+search	Find recent papers on retrieval augmented generation
+search	Find recent coverage of the new space mission
+search	What is the latest release of Ubuntu?
+search	Look up the official timetable for the next exam
+search	Which phones are on sale today?
+search	Is there an outage affecting Gmail right now?
+search	What are this week's interest rates?
+search	Who is leading the league standings this season?
+search	Look up the current minimum wage in California
+search	Is the new vaccine available in my city yet?
+search	What is the current AQI in Delhi?
+search	What is the latest update on the storm?
+search	Who won yesterday's tennis final?

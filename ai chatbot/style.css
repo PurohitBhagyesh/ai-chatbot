@@ -1,213 +1,241 @@
-/* Hide all default Streamlit chrome except the header so you can still open the sidebar */
-#MainMenu, footer {visibility: hidden !important;}
-
-/* Make header transparent and hide the sidebar toggle button so the sidebar is permanently fixed */
-header {background: transparent !important;}
-
-
-/* Fix centering by making the main container full width */
-.block-container {
-    max-width: 100% !important;
+/* Design process informed by Unslop by Damir Sokolovsky, CC BY 4.0.
+   https://github.com/heydamir/unslop */
+.stApp {
+    --canvas: #121212;
+    --rail: #181818;
+    --panel: #1d1d1d;
+    --selected: #292929;
+    --line: #343434;
+    --ink: #f5f5f5;
+    --secondary: #c3c3c3;
+    --muted: #a3a3a3;
+    background: var(--canvas);
+    color: var(--ink);
 }
 
-/* The Left Sidebar */
-[data-testid="stSidebar"] {
-    background-color: rgba(19, 20, 22, 0.8) !important;
-    backdrop-filter: blur(15px);
-    border-right: 1px solid rgba(255, 255, 255, 0.05);
-    width: 260px !important;
+.stApp :is(h1, h2, h3, p, button, input, textarea, label) {
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 }
 
-/* Make elements inside the sidebar square */
-[data-testid="stSidebar"] * {
-    border-radius: 4px !important;
-}
-
-/* The massive welcome text */
-.welcome-text {
-    text-align: center;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 56px;
-    font-weight: 700;
-    color: white;
-    margin-top: 25vh;
-    margin-bottom: 20px;
-    text-shadow: 0px 4px 20px rgba(0, 0, 0, 0.6);
-    letter-spacing: -1px;
-}
-
-/* The pill-shaped input box */
-.stChatInputContainer {
-    border-radius: 16px !important;
-    background: #1e1f22 !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    min-height: 100px !important;
-    position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-}
-.stChatInputContainer textarea {
-    padding-top: 15px !important;
-    padding-left: 15px !important;
-    padding-right: 15px !important;
-    height: 40px !important;
-    background: transparent !important;
-    color: white !important;
-}
-.stChatInputContainer div[data-baseweb="base-input"] {
-    background: transparent !important;
-    border: none !important;
-}
-/* Move the Send button to the bottom right */
-.stChatInputContainer button {
-    position: absolute !important;
-    bottom: 12px !important;
-    right: 15px !important;
-    background: #e84c3d !important; /* Red square style */
-    border-radius: 50% !important;
-    width: 30px !important;
-    height: 30px !important;
-}
-.stChatInputContainer button svg {
-    fill: white !important;
-}
-/* Inject model name */
-.stChatInputContainer::after {
-    content: "Llama 3.2 High ⏷";
-    left: 400px;
-    position: absolute;
-    bottom: 18px;
-    left: 45px;
-    color: rgba(255,255,255,0.6);
-    font-size: 13px;
-    font-weight: 500;
-    pointer-events: none;
-}
-
-
-/* Chat bubbles */
-.stChatMessage {
-    background: rgba(20, 22, 25, 0.85) !important;
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    border-radius: 8px !important;
-    padding: 20px !important;
-    margin: 15px auto !important;
-    max-width: 800px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-}
-
-/* New Chat Button and Sidebar Buttons */
-.stButton>button {
-    background: rgba(30, 31, 34, 0.8);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 4px !important;
-    color: #e8eaed;
-    text-align: center;
-    padding: 10px 15px;
-    font-size: 14px;
-    transition: all 0.3s;
-}
-.stButton>button:hover {
-    background: #2a2b2f;
-    border-color: rgba(255,255,255,0.3);
-}
-
-/* Hide the dropdown arrow in the popover button so it just shows three dots */
-div[data-testid="stPopover"] button svg {
-    display: none !important;
-}
-div[data-testid="stPopover"] button p {
-    font-weight: bold;
-    font-size: 18px;
-}
-
-
-/* Floating Uploader Icon Hack */
-.floating-uploader {
-    position: fixed;
-    bottom: 35px;
-    left: 360px;
-    z-index: 99999;
-    width: 30px;
-    height: 30px;
-    overflow: hidden;
+[data-testid="stHeader"] {
     background: transparent;
-    border: none;
-    cursor: pointer;
-}
-.floating-uploader::before {
-    content: "+";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 24px;
-    font-weight: 300;
-    color: rgba(255,255,255,0.7);
-    pointer-events: none;
-    z-index: 10;
-}
-.floating-uploader section {
-    padding: 0 !important;
-    background: transparent !important;
-    border: none !important;
-    min-height: 30px !important;
-    width: 30px !important;
-    cursor: pointer !important;
 }
 
-.floating-uploader [data-testid="stFileUploadDropzone"] {
-    padding: 0 !important;
-    cursor: pointer !important;
-}
-.floating-uploader [data-testid="stFileUploadDropzone"] > div {
-    display: none !important;
-}
-.floating-uploader [data-testid="stFileUploaderDropzoneInstructions"] {
-    display: none !important;
-}
-.floating-uploader small {
-    display: none !important;
+[data-testid="stMainBlockContainer"] {
+    max-width: 880px;
+    padding: 56px clamp(16px, 5vw, 48px) 24px;
 }
 
-/* Make room inside the chat input for the buttons */
-.stChatInputContainer {
-    padding-left: 200px !important;
+[data-testid="stSidebar"] {
+    background: var(--rail);
+    border-right: 1px solid var(--line);
 }
 
-
-
-
-/* Completely hide ALL SVGs inside the conversations popovers (the > or chevron) */
-[data-testid="stSidebar"] div[data-testid="stPopover"] button svg {
-    display: none !important;
-}
-[data-testid="stSidebar"] div[data-testid="stPopover"] button::after {
-    display: none !important;
+[data-testid="stSidebarContent"] {
+    padding-inline: 4px;
 }
 
-/* Completely obliterate the chevron from the popover */
-[data-testid="stPopover"] button svg {
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-}
-[data-testid="stPopover"] button span:last-child {
-    display: none !important;
-}
-[data-testid="stPopover"] button div:nth-child(2) {
-    display: none !important;
+[data-testid="stSidebar"] h2 {
+    font-size: 20px;
+    font-weight: 600;
 }
 
-/* Nuclear option for removing the chevron arrow in popovers */
-div[data-testid="stPopover"] button > *:not(:first-child) {
-    display: none !important;
+[data-testid="stSidebar"] [data-baseweb="input"] {
+    background: var(--canvas);
+    border-color: var(--line);
+    border-radius: 8px;
 }
 
-/* Make room on the right side of the chat input for the microphone */
-.stChatInputContainer textarea {
-    padding-right: 60px !important;
+.stApp [data-testid="stBaseButton-secondary"],
+.stApp [data-testid="stDownloadButton"] button,
+.stApp [data-testid="stPopover"] button {
+    border-radius: 8px;
+    border-color: var(--line);
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
+    min-height: 36px;
+    padding-block: 4px;
+    justify-content: flex-start;
+    text-align: left;
+}
+
+[data-testid="stSidebar"] [data-testid="stPopover"] button {
+    min-width: 32px;
+    min-height: 36px;
+    justify-content: center;
+}
+
+[class*="st-key-active_chat_"] button {
+    background: var(--selected);
+}
+
+.st-key-new_chat button {
+    min-height: 40px;
+    border-color: var(--ink);
+    border-radius: 8px;
+    background: var(--ink);
+    color: #141414;
+    font-weight: 600;
+}
+
+.st-key-new_chat button:hover {
+    border-color: #dcdcdc;
+    background: #dcdcdc;
+    color: #141414;
+}
+
+.chat-heading {
+    padding: 16px 0 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+.chat-heading h1 {
+    padding: 0;
+    margin: 0;
+    max-width: 100%;
+    font-size: clamp(24px, 4vw, 36px);
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+}
+
+.chat-heading.is-empty {
+    padding-top: clamp(32px, 8vh, 88px);
+    padding-bottom: 24px;
+}
+
+.chat-heading.is-empty h1 {
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 500;
+    letter-spacing: -.055em;
+}
+
+.chat-heading p {
+    margin: 12px 0 0;
+    color: var(--secondary);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.chat-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font: 400 12px/1.5 ui-monospace, Menlo, monospace;
+}
+
+.chat-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+}
+
+.chat-status.ready::before {
+    background: var(--ink);
+    border-color: var(--ink);
+}
+
+.chat-status .model-name {
+    color: var(--secondary);
+}
+
+[data-testid="stChatMessage"] {
+    padding: 16px 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+}
+
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
+    padding-inline: 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+[data-testid="stChatMessage"] [data-testid^="stChatMessageAvatar"] {
+    background: var(--selected);
+    color: var(--secondary);
+}
+
+[data-testid="stChatMessageContent"] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.st-key-starters button {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--panel);
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.stApp [data-testid="stBaseButton-secondary"]:hover,
+.st-key-starters button:hover {
+    background: var(--selected);
+    border-color: #777;
+    color: var(--ink);
+}
+
+[data-testid="stBottom"] > div {
+    padding-inline: clamp(12px, 4vw, 32px);
+    border-top: 1px solid var(--line);
+    background: var(--canvas);
+}
+
+[data-testid="stChatInput"] {
+    max-width: 784px;
+    margin-inline: auto;
+}
+
+[data-testid="stChatInputContainer"] {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+}
+
+[data-testid="stChatInputContainer"]:focus-within {
+    border-color: #8f8f8f;
+}
+
+.stApp :is(button, input, textarea, a):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 48px;
+    }
+
+    .chat-heading.is-empty {
+        padding-top: 32px;
+    }
+
+    [data-testid="stChatMessage"] {
+        padding-block: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stApp :is(button, a) {
+        transition: none;
+    }
+}
+
+.chat-sender {
+    margin-bottom: 4px;
+    color: var(--secondary);
+    font-size: 13px;
+    font-weight: 600;
 }

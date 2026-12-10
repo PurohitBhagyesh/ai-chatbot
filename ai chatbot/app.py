@@ -1,6 +1,5 @@
 import base64
 from html import escape
-import io
 import json
 import os
 from pathlib import Path
@@ -212,42 +211,38 @@ with st.sidebar:
     if not matches:
         st.caption("No matching conversations.")
 
-    for chat_id, chat_data in matches:
-        col1, col2 = st.columns([1, 0.19], gap="xxsmall", vertical_alignment="center", wrap=False)
-        with col1:
+    with st.container(key="conversation_list"):
+        for chat_id, chat_data in matches:
             selected = chat_id == st.session_state.current_chat_id
-            key_prefix = "active_chat" if selected else "chat"
+            row = "active_conversation" if selected else "saved_chat"
             if st.button(
-                chat_data["name"], key=f"{key_prefix}_{chat_id}", width="stretch",
-                icon=":material/chat_bubble:", help=chat_data["name"],
+                chat_data["name"], key=f"{row}_{chat_id}", width="stretch",
+                icon=":material/chat_bubble:", help=chat_data["name"], wrap=False,
             ):
                 st.session_state.current_chat_id = chat_id
                 st.rerun()
-        with col2:
-            with st.popover("", icon=":material/more_horiz:", help="Conversation options"):
-                with st.form(f"rename_{chat_id}"):
-                    new_name = st.text_input("Conversation name", value=chat_data["name"])
-                    rename = st.form_submit_button("Save name", width="stretch")
-                if rename and new_name.strip():
-                    chat_data["name"] = new_name.strip()
-                    save_data()
-                    st.rerun()
-                if chat_data["messages"] and not selected:
-                    export_chat(chat_id, chat_data)
-                if st.button("Delete chat", key=f"del_{chat_id}", width="stretch", icon=":material/delete:"):
-                    del st.session_state.chats[chat_id]
-                    reply_errors.pop(chat_id, None)
-                    if chat_id == st.session_state.current_chat_id:
-                        if len(st.session_state.chats) > 0:
-                            st.session_state.current_chat_id = list(st.session_state.chats.keys())[0]
-                        else:
-                            new_id = str(uuid.uuid4())
-                            st.session_state.chats[new_id] = {"name": "New Chat", "messages": []}
-                            st.session_state.current_chat_id = new_id
-                    save_data()
-                    st.rerun()
 
-    active_chat = chats[st.session_state.current_chat_id]
+    active_chat_id = st.session_state.current_chat_id
+    active_chat = chats[active_chat_id]
+    with st.container(key="conversation_actions"):
+        with st.popover("Manage chat", icon=":material/tune:", width="stretch"):
+            with st.form(f"rename_{active_chat_id}", border=False):
+                new_name = st.text_input("Conversation name", value=active_chat["name"])
+                rename = st.form_submit_button("Save name", width="stretch")
+            if rename and new_name.strip():
+                active_chat["name"] = new_name.strip()
+                save_data()
+                st.rerun()
+            if st.button("Delete chat", key=f"del_{active_chat_id}", width="stretch", icon=":material/delete:"):
+                del chats[active_chat_id]
+                reply_errors.pop(active_chat_id, None)
+                if not chats:
+                    new_id = str(uuid.uuid4())
+                    chats[new_id] = {"name": "New Chat", "messages": []}
+                st.session_state.current_chat_id = next(reversed(chats))
+                save_data()
+                st.rerun()
+
     st.divider()
     with st.expander("Settings", icon=":material/settings:"):
         selected_model = st.selectbox(
@@ -311,7 +306,6 @@ with st.bottom:
             placeholder=f"Message {st.session_state.chatbot_name}",
             accept_file="multiple",
             file_type=["txt", "md", "py", "csv", "html", "pdf"],
-            accept_audio=st.session_state.mic_mode == "default",
             height=44,
         )
         with st.container(key="composer_tools", horizontal=True, horizontal_alignment="right", gap="small"):
@@ -404,28 +398,9 @@ uploaded_files = []
 chat_id = active_chat_id
 
 if chat_value:
-    raw_text = chat_value.text.strip() if hasattr(chat_value, "text") and chat_value.text else ""
-    uploaded_files = chat_value.files if hasattr(chat_value, "files") and chat_value.files else []
-    audio_file = chat_value.audio if hasattr(chat_value, "audio") and chat_value.audio else None
-
-    voice_text = ""
-    if audio_file:
-        try:
-            recognizer = sr.Recognizer()
-            audio_io = io.BytesIO(audio_file.getvalue())
-            with sr.AudioFile(audio_io) as source:
-                audio_data = recognizer.record(source)
-            voice_text = recognizer.recognize_google(audio_data)
-        except Exception as e:
-            st.warning(f"Voice recognition note: {e}")
-
-    if raw_text and voice_text:
-        prompt = f"{raw_text} {voice_text}"
-    elif raw_text:
-        prompt = raw_text
-    elif voice_text:
-        prompt = voice_text
-    elif uploaded_files:
+    uploaded_files = chat_value.files or []
+    prompt = (chat_value.text or "").strip()
+    if not prompt and uploaded_files:
         prompt = f"Please review the attached file(s): {', '.join([f.name for f in uploaded_files])}"
 
 voice_turn = voice_event.turn
@@ -447,7 +422,9 @@ if isinstance(voice_turn, dict) and voice_turn.get("chat") == chat_id:
             with st.spinner("Transcribing voice…"):
                 prompt = transcribe_voice_turn(voice_turn)
         except sr.UnknownValueError:
-            st.session_state.voice_receipt.update(error="Didn’t catch that · listening again", retry=True)
+            hands_free = st.session_state.mic_mode == "chat"
+            message = "Didn’t catch that · listening again" if hands_free else "Didn’t catch that · try recording again"
+            st.session_state.voice_receipt.update(error=message, retry=hands_free)
             st.rerun()
         except sr.RequestError:
             st.session_state.voice_receipt.update(error="The speech recognition service is unavailable.")
@@ -604,7 +581,7 @@ if prompt:
     if voice_turn_id:
         text = spoken_text(reply) if reply else ""
         audio = None
-        if text and voice_turn.get("neural") is True:
+        if text and st.session_state.mic_mode == "chat" and voice_turn.get("neural") is True:
             with st.spinner("Preparing voice…"):
                 audio = synthesize_soft_voice(text, voice_turn.get("language"))
         st.session_state.voice_receipt.update(

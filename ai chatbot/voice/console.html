@@ -1,7 +1,14 @@
 <section class="voice-console" aria-label="Voice chat">
+  <div class="mic-control" role="group" aria-label="Microphone">
+    <button type="button" class="voice-start" aria-label="Record a voice message">
+      <span class="mic-icon" aria-hidden="true"><i></i></span>
+    </button>
+    <button type="button" class="mic-mode" aria-label="Switch to Chat-to-chat">Default</button>
+  </div>
+  <div class="voice-feedback" role="status" aria-live="polite" hidden></div>
   <details class="voice-options">
-    <summary aria-label="Microphone mode and voice options" title="Microphone mode and voice options">
-      <span aria-hidden="true">⋯</span>
+    <summary aria-label="Voice settings" title="Voice settings">
+      <span class="settings-icon" aria-hidden="true"></span>
     </summary>
     <div class="voice-panel">
       <div class="voice-header">
@@ -16,19 +23,12 @@
         </label>
       </div>
       <label class="voice-picker">
-        <span>Microphone mode</span>
-        <select class="mic-mode">
-          <option value="default">Default · one message</option>
-          <option value="chat">Chat-to-chat · hands-free</option>
-        </select>
-      </label>
-      <label class="voice-picker">
         <span>Playback voice</span>
         <select class="voice-choice">
           <option value="">Soft voice (auto)</option>
         </select>
       </label>
-      <div class="voice-state" role="status" aria-live="polite">Microphone off</div>
+      <div class="voice-state" aria-hidden="true">Microphone off</div>
       <div class="voice-meter" aria-hidden="true"><span></span></div>
       <div class="voice-panel-actions">
         <button type="button" class="voice-preview">Preview voice</button>
@@ -38,7 +38,4 @@
       <p>Google transcribes recordings. Playback uses the selected voice.</p>
     </div>
   </details>
-  <button type="button" class="voice-start" aria-label="Start hands-free voice chat" hidden>
-    <span class="mic-icon" aria-hidden="true"><i></i></span>
-  </button>
 </section>

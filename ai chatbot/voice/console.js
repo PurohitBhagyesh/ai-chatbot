@@ -91,6 +91,7 @@ function createConsole(root) {
     const speak = root.querySelector(".voice-speak");
     const interrupt = root.querySelector(".voice-interrupt");
     const status = root.querySelector(".voice-state");
+    const feedback = root.querySelector(".voice-feedback");
     const meter = root.querySelector(".voice-meter span");
     const language = root.querySelector(".voice-language");
     const micMode = root.querySelector(".mic-mode");
@@ -99,7 +100,7 @@ function createConsole(root) {
     const synthesis = window.speechSynthesis;
     const supported = Boolean(navigator.mediaDevices?.getUserMedia && window.AudioContext && window.AudioWorkletNode);
     let data, notify;
-    let active = false;
+    let active = false, modePending = false;
     let state = "idle";
     let stream, audio, processor, utterance, playbackContext, playbackSource;
     let generation = 0, playbackRevision = 0;
@@ -111,12 +112,20 @@ function createConsole(root) {
         state = next;
         status.textContent = message;
         const handsFree = data?.mode === "chat";
-        const micLabel = active ? "End hands-free voice chat" : "Start hands-free voice chat";
-        start.hidden = !handsFree;
+        const micLabel = handsFree
+            ? (active ? "End hands-free voice chat" : "Start hands-free voice chat")
+            : (next === "listening" ? "Send voice message" : "Record a voice message");
         start.setAttribute("aria-label", micLabel);
         start.title = active ? micLabel + " · " + message : micLabel;
         start.setAttribute("aria-pressed", String(active));
-        start.disabled = !supported || !handsFree;
+        start.disabled = !supported || modePending || (!handsFree && next === "thinking");
+        micMode.textContent = handsFree ? "Chat-to-chat" : "Default";
+        const switchLabel = handsFree ? "Switch to Default" : "Switch to Chat-to-chat";
+        micMode.setAttribute("aria-label", switchLabel);
+        micMode.title = switchLabel;
+        micMode.disabled = modePending;
+        feedback.textContent = message;
+        feedback.hidden = options.open || (next === "idle" && message === "Microphone off");
         const reading = !active && (next === "speaking" || next === "preparing");
         speak.disabled = !reading && (active || !data?.lastReply || !(synthesis || useNeural()));
         speak.textContent = reading ? "Stop reading" : "Read last reply";
@@ -151,12 +160,7 @@ function createConsole(root) {
         return Boolean(window.AudioContext && data?.neuralVoice && language.value.startsWith("en-") && voiceChoice.value === "");
     }
 
-    function end(message = "Microphone off") {
-        active = false;
-        generation += 1;
-        pending = null;
-        clearTimeout(replyTimer);
-        stopPlayback();
+    function releaseMicrophone() {
         if (processor) {
             processor.port.onmessage = null;
             processor.disconnect();
@@ -166,21 +170,39 @@ function createConsole(root) {
         stream = null;
         if (audio && audio.state !== "closed") void audio.close().catch(() => {});
         audio = null;
+    }
+
+    function end(message = "Microphone off") {
+        active = false;
+        generation += 1;
+        pending = null;
+        clearTimeout(replyTimer);
+        stopPlayback();
+        releaseMicrophone();
         frames = [];
         show("idle", message);
     }
 
-    function listen(message = "Listening · speak when ready") {
+    function listen(message) {
         if (!active) return;
         frames = [];
         heard = false;
         loudFrames = quietFrames = idleFrames = 0;
         setMicrophone(true);
-        show("listening", message);
+        show("listening", message || (data.mode === "chat"
+            ? "Listening · speak when ready"
+            : "Recording · tap the microphone again to send"));
     }
 
     async function sendTurn() {
-        setMicrophone(false);
+        if (frames.length < 2 || !audio) {
+            end("Speak into the microphone before sending");
+            return;
+        }
+        const handsFree = data.mode === "chat";
+        const sampleRate = audio.sampleRate;
+        if (handsFree) setMicrophone(false);
+        else releaseMicrophone();
         show("thinking", "Transcribing and preparing a reply…");
         const id = crypto.randomUUID();
         const turnGeneration = generation;
@@ -188,11 +210,11 @@ function createConsole(root) {
         frames = [];
         pending = id;
         try {
-            const wav = await encodeWav(clip, audio.sampleRate);
+            const wav = await encodeWav(clip, sampleRate);
             if (turnGeneration !== generation || !active) return;
             replyTimer = setTimeout(() => end("No reply yet. Start again to continue."), 105000);
             notify("turn", {
-                id, chat: data.chat, audio: wav, language: language.value, neural: useNeural(),
+                id, chat: data.chat, audio: wav, language: language.value, neural: handsFree && useNeural(),
             });
         } catch {
             if (turnGeneration === generation) end("Could not process the microphone recording.");
@@ -212,7 +234,7 @@ function createConsole(root) {
             if (!heard && idleFrames >= 900) end("Microphone off after 45 seconds of silence");
         } else {
             quietFrames = rms < 0.014 ? quietFrames + 1 : 0;
-            if (quietFrames >= 17 || frames.length >= 310) void sendTurn();
+            if ((data.mode === "chat" && quietFrames >= 17) || frames.length >= 310) void sendTurn();
         }
     }
 
@@ -220,7 +242,7 @@ function createConsole(root) {
         stopPlayback();
         pending = null;
         clearTimeout(replyTimer);
-        options.open = true;
+        options.open = false;
         const request = ++generation;
         active = true;
         show("starting", "Waiting for microphone permission…");
@@ -340,11 +362,18 @@ function createConsole(root) {
         notify("turn", { id: pending, chat: data.chat, language: language.value, action });
     }
 
-    start.onclick = () => active ? end() : void begin();
-    micMode.onchange = () => {
-        end();
-        notify("mode", micMode.value);
+    start.onclick = () => {
+        if (!active) void begin();
+        else if (data.mode === "default" && state === "listening") void sendTurn();
+        else end();
     };
+    micMode.onclick = () => {
+        const nextMode = data.mode === "chat" ? "default" : "chat";
+        modePending = true;
+        end();
+        notify("mode", nextMode);
+    };
+    options.ontoggle = () => show(state, status.textContent);
     preview.onclick = () => playRequested("preview", previews[language.value] ?? previews["en-IN"]);
     language.onchange = () => {
         updateVoiceChoices();
@@ -386,15 +415,15 @@ function createConsole(root) {
             data = args.data;
             if (neuralChanged) updateVoiceChoices();
             notify = args.setTriggerValue;
-            micMode.value = data.mode ?? "default";
+            modePending = false;
             if (previousChat && previousChat !== data.chat) end();
-            if (previousMode !== data.mode) {
-                end(data.mode === "chat" ? "Tap the microphone to start hands-free chat" : "Tap the microphone to record one message");
-            }
+            if (previousMode !== data.mode) end();
             if (data.receipt?.id === pending && pending) {
                 pending = null;
                 clearTimeout(replyTimer);
-                if (data.receipt.audio) void playNeural(data.receipt);
+                if (data.mode === "default" && state === "thinking") {
+                    end(data.receipt.reply ? "Microphone off" : data.receipt.error);
+                } else if (data.receipt.audio) void playNeural(data.receipt);
                 else if (data.receipt.reply) play(data.receipt.reply);
                 else if (data.receipt.retry) listen(data.receipt.error);
                 else end(data.receipt.error || "No reply was generated.");

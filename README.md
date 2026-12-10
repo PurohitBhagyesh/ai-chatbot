@@ -9,7 +9,7 @@ Built with **Python**, **Streamlit**, **Ollama**, and **scikit-learn**.
 - Stream replies from an installed Ollama model. Choose **Fast (Llama 3.2 1B)** for quick turns or **Detailed (Qwen3 4B)** for coding, explanation, and structured responses.
 - Ask for current weather by city and get a timestamped forecast from Open-Meteo. Other live searches include source links in the reply.
 - Attach a PDF, CSV, Python, HTML, Markdown, or text file. You can also paste a web page URL or use voice input.
-- Find saved conversations by title or message text, rename them, and export them as Markdown.
+- Find saved conversations by title or message text. Select a chat to rename or delete it with **Manage chat**, or export it as Markdown.
 - Talk hands-free from the compact composer, preview a playback voice, or have a typed chat reply read aloud.
 
 ## Installation
@@ -71,14 +71,14 @@ You can change the **Chatbot name** in Settings. The default is **Local Chat**.
 
 ## Use voice chat
 
-Open Local Chat on localhost in a desktop browser and allow microphone access when prompted. Choose a mode under **⋯ → Microphone mode** beside the message box:
+Open Local Chat on localhost in a desktop browser and allow microphone access when prompted. Click the label directly beside the microphone to switch modes. Click the microphone itself to use the selected mode.
 
-| Mode | What happens when you click the microphone |
+| Mode | How to use it |
 | --- | --- |
-| **Default · one message** | Record a single voice message. Approve the recording to send it and get a text reply. |
-| **Chat-to-chat · hands-free** | Start a conversation. Speak, then pause to send your turn. The assistant reads its reply aloud and resumes listening. Click the same microphone again to end. |
+| **Default** | Click the microphone to record one message. Click it again to send the recording and get a text reply. |
+| **Chat-to-chat** | Click the microphone to start talking. Pause to send a turn. The assistant replies aloud and resumes listening. Click the microphone again to end. |
 
-In **⋯**, choose the recognition language and playback voice. **Preview voice** plays a short sample, **Read last reply** reads a typed or spoken response aloud, and **Interrupt reply** stops playback and resumes listening in hands-free mode. The **+** button attaches files.
+Open **Voice settings** using the gear beside the microphone to select the recognition language or playback voice, preview the voice, read the last reply aloud, or interrupt a spoken response. The **+** button attaches files.
 
 **Soft neural (local)** uses Kokoro’s `af_heart` voice for English. Enable it from the repository root with your virtual environment active:
 
@@ -87,7 +87,7 @@ python -m pip install -r requirements-voice.txt
 python "ai chatbot/local_voice.py"
 ```
 
-The setup downloads about 350 MB of model assets into the ignored `ai chatbot/.voice-cache/` directory. Restart Local Chat, then choose **⋯ → Preview voice**. Hindi and explicitly selected system voices use browser playback. If the neural voice is unavailable, Local Chat uses a browser voice.
+The setup downloads about 350 MB of model assets into the ignored `ai chatbot/.voice-cache/` directory. Restart Local Chat, then choose **Voice settings → Preview voice**. Hindi and explicitly selected system voices use browser playback. If the neural voice is unavailable, Local Chat uses a browser voice.
 
 Voice mode pauses the microphone during playback and releases it when you end the session. Each recording goes to Google's speech recognition service for transcription. Ollama generates the reply locally, and Kokoro can synthesize the English audio locally. Voice mode requires microphone permission, browser audio support, and internet access for transcription.
 

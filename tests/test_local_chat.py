@@ -142,10 +142,12 @@ class LocalChatTests(unittest.TestCase):
             self.assertEqual(chat.call_args.kwargs["options"]["num_ctx"], 4096)
 
 
-    def test_microphone_mode_switches_recorders_and_persists(self):
+    def test_microphone_mode_switches_and_persists(self):
         mode = None
+        received = []
 
         def component(*, data, **kwargs):
+            received.append(data['mode'])
             return SimpleNamespace(turn=None, mode=mode)
 
         with TemporaryDirectory() as directory:
@@ -155,20 +157,38 @@ class LocalChatTests(unittest.TestCase):
             ), patch("ollama.Client.list", side_effect=ConnectionError):
                 app = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
                 self.assertFalse(app.exception)
-                self.assertTrue(app.chat_input[0].proto.accept_audio)
+                self.assertEqual(received[-1], 'default')
 
                 mode = "chat"
                 app.run()
                 self.assertFalse(app.exception)
-                self.assertFalse(app.chat_input[0].proto.accept_audio)
+                self.assertEqual(received[-1], 'chat')
                 self.assertEqual(json.loads(history.read_text())["mic_mode"], "chat")
 
                 mode = None
                 reopened = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
-                self.assertFalse(reopened.chat_input[0].proto.accept_audio)
+                self.assertEqual(received[-1], 'chat')
                 mode = "default"
                 reopened.run()
-                self.assertTrue(reopened.chat_input[0].proto.accept_audio)
+                self.assertEqual(received[-1], 'default')
+
+
+    def test_conversation_list_changes_the_chat_managed_by_sidebar(self):
+        with TemporaryDirectory() as directory:
+            history = Path(directory) / "history.json"
+            history.write_text(json.dumps({"chats": {
+                "first": {"name": "First chat", "messages": []},
+                "second": {"name": "Second chat", "messages": []},
+            }}))
+            with patch.dict("os.environ", {"LOCAL_CHAT_DATA_FILE": str(history)}), patch(
+                "ollama.Client.list", side_effect=ConnectionError
+            ):
+                app = AppTest.from_file(str(APP / "app.py"), default_timeout=15).run()
+                self.assertEqual(app.session_state.current_chat_id, "first")
+                app.button(key="saved_chat_second").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(app.session_state.current_chat_id, "second")
+                self.assertEqual(next(field.value for field in app.text_input if field.label == "Conversation name"), "Second chat")
 
 
 if __name__ == "__main__":

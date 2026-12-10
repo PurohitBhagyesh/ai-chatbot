@@ -1,10 +1,57 @@
 .voice-console {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 4px;
     color: #f5f5f5;
     font: 400 13px/1.45 system-ui, sans-serif;
 }
+.mic-control {
+    display: flex;
+    align-items: center;
+    border: 1px solid #454545;
+    border-radius: 8px;
+    background: #252525;
+}
+
+.mic-control button {
+    border: 0;
+    background: transparent;
+}
+
+.mic-control .mic-mode {
+    border-inline-start: 1px solid #454545;
+    border-radius: 0 7px 7px 0;
+    padding-inline: 8px;
+    font-size: 12px;
+}
+
+.mic-control .mic-mode:hover:not(:disabled) {
+    background: #383838;
+}
+
+.voice-feedback {
+    position: absolute;
+    z-index: 3;
+    inset-inline-end: 0;
+    inset-block-end: calc(100% + 8px);
+    width: max-content;
+    max-width: min(260px, calc(100vw - 36px));
+    padding: 4px 8px;
+    border: 1px solid #454545;
+    border-radius: 6px;
+    background: #1d1d1d;
+    color: #e3e3e3;
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.settings-icon::before {
+    content: "⚙︎";
+    font-size: 16px;
+    line-height: 1;
+}
+
 .voice-options {
     position: relative;
 }
@@ -90,14 +137,16 @@ button:disabled, select:disabled {
     height: 32px;
     padding: 0;
 }
-.voice-start:not(:disabled) {
-    border-color: #5a5a5a;
-    background: #252525;
+.mic-control .voice-start {
+    border-radius: 7px 0 0 7px;
     color: #f5f5f5;
-    font-weight: 600;
 }
-.voice-start[aria-pressed="true"] {
-    border-color: #f5f5f5;
+
+.mic-control .voice-start:hover:not(:disabled) {
+    background: #383838;
+}
+
+.mic-control .voice-start[aria-pressed="true"] {
     background: #f5f5f5;
     color: #151515;
 }

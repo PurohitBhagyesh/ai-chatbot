@@ -4,6 +4,16 @@ Local Chat is a Python chat workspace that streams replies from Ollama and fetch
 
 Built with **Python**, **Streamlit**, **Ollama**, and **scikit-learn**.
 
+## Contents
+
+- [What you can do](#what-you-can-do)
+- [Installation](#installation)
+- [Run the app](#run-the-app)
+- [Use voice chat](#use-voice-chat)
+- [How lookup works](#how-lookup-works)
+- [ML evaluation](#ml-evaluation)
+- [Data and limitations](#data-and-limitations)
+
 ## What you can do
 
 - Stream replies from an installed Ollama model. Choose **Fast (Llama 3.2 1B)** for quick turns or **Detailed (Qwen3 4B)** for coding, explanation, and structured responses.
